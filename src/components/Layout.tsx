@@ -1,0 +1,227 @@
+import { ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import FloatingParticles from './FloatingParticles';
+import { LayoutDashboard, Truck, Users, FileText, Car, Settings, BarChart3, LogOut, Menu, X, CircleUser as UserCircle, MapPin, ShoppingBag, Shield } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { useAdmin } from '../hooks/useAdmin';
+import { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export default function Layout({ children }: LayoutProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { signOut, user } = useAuth();
+  const { isAdmin } = useAdmin();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [firstName, setFirstName] = useState<string>('');
+  const [credits, setCredits] = useState<number | null>(null);
+
+  useEffect(() => {
+    loadUserProfile();
+  }, [user]);
+
+  const loadUserProfile = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('first_name, credits')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data) {
+        if (data.first_name) {
+          setFirstName(data.first_name);
+        }
+        if (data.credits !== undefined) {
+          setCredits(data.credits);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/login');
+  };
+
+  const menuItems = [
+    { path: '/dashboard', icon: LayoutDashboard, label: 'Tableau de bord', color: 'text-blue-400', hoverColor: 'group-hover:text-blue-300' },
+    { path: '/missions', icon: Truck, label: 'Missions', color: 'text-orange-400', hoverColor: 'group-hover:text-orange-300' },
+    { path: '/tracking', icon: MapPin, label: 'Tracking', color: 'text-green-400', hoverColor: 'group-hover:text-green-300' },
+    { path: '/contacts', icon: Users, label: 'Contacts', color: 'text-violet-400', hoverColor: 'group-hover:text-violet-300' },
+    { path: '/billing', icon: FileText, label: 'Facturation', color: 'text-yellow-400', hoverColor: 'group-hover:text-yellow-300' },
+    { path: '/reports', icon: BarChart3, label: 'Rapports', color: 'text-pink-400', hoverColor: 'group-hover:text-pink-300' },
+    { path: '/covoiturage', icon: Car, label: 'Covoiturage', color: 'text-cyan-400', hoverColor: 'group-hover:text-cyan-300' },
+    { path: '/shop', icon: ShoppingBag, label: 'Boutique', color: 'text-emerald-400', hoverColor: 'group-hover:text-emerald-300' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-teal-50 text-slate-900 flex relative">
+      <FloatingParticles />
+      <aside className={`
+        fixed inset-y-0 left-0 z-50
+        w-64 backdrop-blur-2xl bg-gradient-to-b from-slate-900/20 via-slate-800/25 to-slate-900/30 border-r border-teal-400/20 text-white shadow-depth-xl shadow-teal-500/10
+        transform transition-transform duration-200 ease-in-out
+        flex flex-col
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+      `}>
+        <div className="p-6 border-b border-teal-400/20 bg-gradient-to-r from-teal-500/10 to-cyan-500/10 flex items-center justify-center flex-shrink-0 relative">
+          <Link
+            to="/dashboard"
+            className="text-2xl font-black tracking-tight bg-gradient-to-r from-teal-400 via-cyan-400 to-blue-400 bg-clip-text text-transparent hover:scale-105 transition-transform animate-gradient"
+          >
+            xCrackz
+          </Link>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden text-slate-400 hover:text-white transition absolute right-4"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = location.pathname === item.path ||
+                           (item.path !== '/dashboard' && location.pathname.startsWith(item.path));
+
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setSidebarOpen(false)}
+                className={`
+                  group flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300
+                  ${isActive
+                    ? 'bg-gradient-to-r from-white/20 to-white/10 backdrop-blur-md text-white shadow-lg shadow-black/20 border border-white/30'
+                    : 'text-slate-300 hover:bg-white/10 hover:backdrop-blur-sm hover:text-white hover:shadow-md hover:border hover:border-white/20'
+                  }
+                `}
+              >
+                <Icon className={`w-5 h-5 transition-all duration-300 flex-shrink-0 ${isActive ? `scale-110 ${item.color} drop-shadow-lg` : `${item.color} ${item.hoverColor} group-hover:scale-110 group-hover:rotate-6 group-hover:drop-shadow-lg`}`} />
+                <span className={`font-semibold text-sm tracking-wide transition-all duration-300 ${isActive ? 'text-white' : 'text-white/70 group-hover:text-white'}`}>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 space-y-2 border-t border-teal-400/20 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex-shrink-0">
+          {isAdmin && (
+            <Link
+              to="/admin"
+              onClick={() => setSidebarOpen(false)}
+              className={`
+                group flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300
+                ${location.pathname === '/admin'
+                  ? 'bg-gradient-to-r from-white/20 to-white/10 backdrop-blur-md text-white shadow-lg shadow-black/20 border border-white/30'
+                  : 'text-slate-300 hover:bg-white/10 hover:backdrop-blur-sm hover:text-white hover:shadow-md hover:border hover:border-white/20'
+                }
+              `}
+            >
+              <Shield className={`w-5 h-5 transition-all duration-300 flex-shrink-0 ${location.pathname === '/admin' ? 'scale-110 text-red-400 drop-shadow-lg' : 'text-red-400 group-hover:text-red-300 group-hover:scale-110 group-hover:rotate-6 group-hover:drop-shadow-lg'}`} />
+              <span className={`font-semibold text-sm tracking-wide transition-all duration-300 ${location.pathname === '/admin' ? 'text-white' : 'text-white/70 group-hover:text-white'}`}>Administration</span>
+            </Link>
+          )}
+
+          <Link
+            to="/profile"
+            onClick={() => setSidebarOpen(false)}
+            className={`
+              group flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300
+              ${location.pathname === '/profile'
+                ? 'bg-gradient-to-r from-white/20 to-white/10 backdrop-blur-md text-white shadow-lg shadow-black/20 border border-white/30'
+                : 'text-slate-300 hover:bg-white/10 hover:backdrop-blur-sm hover:text-white hover:shadow-md hover:border hover:border-white/20'
+              }
+            `}
+          >
+            <UserCircle className={`w-5 h-5 transition-all duration-300 flex-shrink-0 ${location.pathname === '/profile' ? 'scale-110 text-indigo-400 drop-shadow-lg' : 'text-indigo-400 group-hover:text-indigo-300 group-hover:scale-110 group-hover:rotate-6 group-hover:drop-shadow-lg'}`} />
+            <span className={`font-semibold text-sm tracking-wide transition-all duration-300 ${location.pathname === '/profile' ? 'text-white' : 'text-white/70 group-hover:text-white'}`}>Profil</span>
+          </Link>
+
+          <Link
+            to="/settings"
+            onClick={() => setSidebarOpen(false)}
+            className={`
+              group flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300
+              ${location.pathname === '/settings'
+                ? 'bg-gradient-to-r from-white/20 to-white/10 backdrop-blur-md text-white shadow-lg shadow-black/20 border border-white/30'
+                : 'text-slate-300 hover:bg-white/10 hover:backdrop-blur-sm hover:text-white hover:shadow-md hover:border hover:border-white/20'
+              }
+            `}
+          >
+            <Settings className={`w-5 h-5 transition-all duration-300 flex-shrink-0 ${location.pathname === '/settings' ? 'scale-110 text-slate-400 drop-shadow-lg' : 'text-slate-400 group-hover:text-slate-300 group-hover:scale-110 group-hover:rotate-12 group-hover:drop-shadow-lg'}`} />
+            <span className={`font-semibold text-sm tracking-wide transition-all duration-300 ${location.pathname === '/settings' ? 'text-white' : 'text-white/70 group-hover:text-white'}`}>Paramètres</span>
+          </Link>
+
+          <button
+            onClick={handleSignOut}
+            className="flex items-center gap-3 px-4 py-3.5 rounded-xl w-full bg-gradient-to-r from-red-500/80 to-rose-500/80 hover:from-red-600/90 hover:to-rose-600/90 backdrop-blur-md text-white transition-all duration-300 hover:shadow-xl hover:shadow-red-500/40 hover:-translate-y-1 border border-red-400/40 hover:border-red-300/60 group"
+          >
+            <LogOut className="w-5 h-5 text-red-200 group-hover:text-white group-hover:scale-110 transition-all duration-300 group-hover:-rotate-12 flex-shrink-0 drop-shadow-lg" />
+            <span className="font-bold text-sm tracking-wide">Déconnexion</span>
+          </button>
+        </div>
+      </aside>
+
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <div className="flex-1 flex flex-col min-h-screen lg:ml-64">
+        <header className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/20 via-slate-800/25 to-teal-900/20 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden text-slate-300 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+
+            <div className="flex-1 lg:flex-none"></div>
+
+            <div className="flex items-center gap-4">
+              {credits !== null && (
+                <div className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl backdrop-blur-md bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border border-yellow-400/30 shadow-lg">
+                  <span className="text-2xl">💰</span>
+                  <div className="text-right">
+                    <p className="text-[10px] text-yellow-300 uppercase tracking-wider font-bold">Crédits</p>
+                    <p className="text-lg font-black text-yellow-400 leading-none">{credits}</p>
+                  </div>
+                </div>
+              )}
+              <div className="hidden sm:flex items-center gap-3 px-4 py-2 rounded-xl backdrop-blur-md bg-white/10 border border-white/20 shadow-lg">
+                <div className="text-right">
+                  <p className="text-[10px] text-teal-300 uppercase tracking-wider font-bold">Connecté</p>
+                  <p className="text-sm font-black text-white leading-none">{firstName || 'Utilisateur'}</p>
+                </div>
+              </div>
+              <Link
+                to="/profile"
+                className="w-12 h-12 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center text-white font-black text-lg hover:shadow-glow-teal transition-all hover:scale-110 shadow-depth border-2 border-white/30 hover:border-white/50"
+              >
+                {firstName ? firstName.charAt(0).toUpperCase() : user?.email?.charAt(0).toUpperCase() || 'U'}
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 lg:p-8 overflow-y-auto relative z-10">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

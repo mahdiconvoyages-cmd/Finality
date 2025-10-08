@@ -1,0 +1,103 @@
+{
+  "expo": {
+    "main": "./index.js",
+    "name": "FleetCheck",
+    "slug": "fleetcheck-mobile-app",
+    "scheme": "fleetcheck",
+    "userInterfaceStyle": "light",
+    "owner": "xcrackz123",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1220"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "icon": "./assets/icon.png",
+      "bundleIdentifier": "com.fleetcheck.mobile",
+      "infoPlist": {
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Cette application nécessite l'accès à votre localisation pour le suivi des missions en temps réel.",
+        "NSLocationWhenInUseUsageDescription": "Cette application utilise votre localisation pour géolocaliser les photos d'inspection.",
+        "NSCameraUsageDescription": "Cette application a besoin d'accéder à votre appareil photo pour prendre des photos d'état des lieux.",
+        "NSPhotoLibraryUsageDescription": "Cette application peut accéder à vos photos pour les rapports d'inspection."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B1220"
+      },
+      "package": "com.fleetcheck.mobile",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Cette app a besoin de votre localisation pour le suivi des missions.",
+          "locationAlwaysPermission": "Cette app a besoin de votre localisation en arrière-plan pour le suivi continu.",
+          "locationWhenInUsePermission": "Cette app a besoin de votre localisation pour géolocaliser les photos.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cette app a besoin d'accéder à votre appareil photo pour les photos de mission."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2563eb",
+          "defaultChannel": "default"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cette app accède à vos photos pour les rapports d'inspection.",
+          "cameraPermission": "Cette app utilise l'appareil photo pour les états des lieux."
+        }
+      ],
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "Nous avons besoin de votre caméra pour scanner les documents"
+        }
+      ],
+      "expo-font",
+      "expo-maps"
+    ],
+    "jsEngine": "hermes",
+    "extra": {
+      "SUPABASE_URL": "https://erdxgujquowvkhmudaai.supabase.co",
+      "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVyZHhndWpxdW93dmtobXVkYWFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk4NTM3MTMsImV4cCI6MjA3NTQyOTcxM30.p3h0WyuRSyQI3pBN6v-R9-gcsK4qhujh3gjsl_LOad8",
+      "MAPBOX_TOKEN": "pk.eyJ1IjoieGNyYWNreiIsImEiOiJjbWR3dzV3cDMxdXIxMmxzYTI0c2Z0N2lpIn0.PFh0zoPCQK9UueLrLKWd0w",
+      "ONESIGNAL_APP_ID": "b284fe02-642c-40e5-a05f-c50e07edc86d",
+      "eas": {
+        "projectId": "4c9dd473-9f24-4ad3-aa1f-a8dd77e98fc4"
+      }
+    }
+  }
+}

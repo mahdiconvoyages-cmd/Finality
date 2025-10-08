@@ -1,0 +1,658 @@
+import { useEffect, useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Edit, Trash2, MapPin, Calendar, User, Truck, DollarSign, Camera, FileText, Copy, Clock, CheckCircle2, AlertCircle, XCircle, Activity } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+
+interface Mission {
+  id: string;
+  reference: string;
+  status: string;
+  vehicle_brand: string;
+  vehicle_model: string;
+  vehicle_plate: string;
+  vehicle_vin: string;
+  pickup_address: string;
+  pickup_date: string;
+  pickup_contact_id: string;
+  delivery_address: string;
+  delivery_date: string;
+  delivery_contact_id: string;
+  driver_id: string;
+  price: number;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface Inspection {
+  id: string;
+  type: string;
+  mileage: number;
+  fuel_level: string;
+  exterior_condition: string;
+  interior_condition: string;
+  damages: string;
+  inspector_name: string;
+  inspected_at: string;
+}
+
+interface Contact {
+  id: string;
+  name: string;
+  type: string;
+}
+
+export default function MissionView() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [mission, setMission] = useState<Mission | null>(null);
+  const [inspections, setInspections] = useState<Inspection[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const [showInspectionModal, setShowInspectionModal] = useState(false);
+  const [inspectionType, setInspectionType] = useState<'departure' | 'arrival'>('departure');
+
+  const [inspectionForm, setInspectionForm] = useState({
+    mileage: '',
+    fuel_level: 'full',
+    exterior_condition: 'good',
+    interior_condition: 'good',
+    damages: '',
+    inspector_name: '',
+  });
+
+  useEffect(() => {
+    loadData();
+  }, [id, user]);
+
+  const loadData = async () => {
+    if (!user || !id) return;
+
+    try {
+      const [missionRes, inspectionsRes, contactsRes] = await Promise.all([
+        supabase
+          .from('missions')
+          .select('*')
+          .eq('id', id)
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        supabase
+          .from('mission_inspections')
+          .select('*')
+          .eq('mission_id', id)
+          .order('inspected_at', { ascending: false }),
+        supabase
+          .from('contacts')
+          .select('id, name, type')
+          .eq('user_id', user.id),
+      ]);
+
+      if (missionRes.error) throw missionRes.error;
+      if (!missionRes.data) {
+        navigate('/missions');
+        return;
+      }
+
+      setMission(missionRes.data);
+      setInspections(inspectionsRes.data || []);
+      setContacts(contactsRes.data || []);
+    } catch (error) {
+      console.error('Error loading data:', error);
+      navigate('/missions');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cette mission ?')) return;
+
+    setDeleting(true);
+    try {
+      const { error } = await supabase.from('missions').delete().eq('id', id);
+      if (error) throw error;
+      navigate('/missions');
+    } catch (error) {
+      console.error('Error deleting mission:', error);
+      alert('Erreur lors de la suppression');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleDuplicate = async () => {
+    if (!mission || !user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('missions')
+        .insert([
+          {
+            user_id: user.id,
+            reference: `${mission.reference}-COPY-${Date.now()}`,
+            vehicle_brand: mission.vehicle_brand,
+            vehicle_model: mission.vehicle_model,
+            vehicle_plate: mission.vehicle_plate,
+            vehicle_vin: mission.vehicle_vin,
+            pickup_address: mission.pickup_address,
+            pickup_contact_id: mission.pickup_contact_id,
+            delivery_address: mission.delivery_address,
+            delivery_contact_id: mission.delivery_contact_id,
+            driver_id: mission.driver_id,
+            price: mission.price,
+            notes: mission.notes,
+            status: 'pending',
+          },
+        ])
+        .select()
+        .single();
+
+      if (error) throw error;
+      navigate(`/missions/${data.id}`);
+    } catch (error) {
+      console.error('Error duplicating mission:', error);
+    }
+  };
+
+  const handleStatusChange = async (newStatus: string) => {
+    if (!id) return;
+
+    try {
+      const { error } = await supabase
+        .from('missions')
+        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) throw error;
+      loadData();
+    } catch (error) {
+      console.error('Error updating status:', error);
+    }
+  };
+
+  const handleInspectionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !user) return;
+
+    try {
+      const { error } = await supabase.from('mission_inspections').insert([
+        {
+          mission_id: id,
+          type: inspectionType,
+          mileage: parseInt(inspectionForm.mileage) || null,
+          fuel_level: inspectionForm.fuel_level,
+          exterior_condition: inspectionForm.exterior_condition,
+          interior_condition: inspectionForm.interior_condition,
+          damages: inspectionForm.damages || null,
+          inspector_name: inspectionForm.inspector_name || null,
+        },
+      ]);
+
+      if (error) throw error;
+      setShowInspectionModal(false);
+      resetInspectionForm();
+      loadData();
+    } catch (error) {
+      console.error('Error creating inspection:', error);
+    }
+  };
+
+  const resetInspectionForm = () => {
+    setInspectionForm({
+      mileage: '',
+      fuel_level: 'full',
+      exterior_condition: 'good',
+      interior_condition: 'good',
+      damages: '',
+      inspector_name: '',
+    });
+  };
+
+  const getContactName = (contactId: string | null) => {
+    if (!contactId) return 'Non assigné';
+    const contact = contacts.find((c) => c.id === contactId);
+    return contact ? contact.name : 'Non trouvé';
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'completed': return 'text-green-400 bg-green-500/20 border-green-500/50';
+      case 'in_progress': return 'text-blue-400 bg-blue-500/20 border-blue-500/50';
+      case 'pending': return 'text-yellow-400 bg-yellow-500/20 border-yellow-500/50';
+      case 'cancelled': return 'text-red-400 bg-red-500/20 border-red-500/50';
+      default: return 'text-slate-400 bg-slate-500/20 border-slate-500/50';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'completed': return 'Terminée';
+      case 'in_progress': return 'En cours';
+      case 'pending': return 'En attente';
+      case 'cancelled': return 'Annulée';
+      default: return status;
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'completed': return <CheckCircle2 className="w-5 h-5" />;
+      case 'in_progress': return <Activity className="w-5 h-5" />;
+      case 'pending': return <Clock className="w-5 h-5" />;
+      case 'cancelled': return <XCircle className="w-5 h-5" />;
+      default: return <AlertCircle className="w-5 h-5" />;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-teal-500"></div>
+      </div>
+    );
+  }
+
+  if (!mission) {
+    return <div>Mission non trouvée</div>;
+  }
+
+  const departureInspection = inspections.find((i) => i.type === 'departure');
+  const arrivalInspection = inspections.find((i) => i.type === 'arrival');
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Link to="/missions" className="p-2 hover:bg-slate-800 rounded-lg transition">
+            <ArrowLeft className="w-6 h-6" />
+          </Link>
+          <div>
+            <h1 className="text-3xl font-bold">{mission.reference}</h1>
+            <p className="text-slate-400">Détails de la mission</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={handleDuplicate}
+            className="p-3 bg-slate-700 hover:bg-slate-600 rounded-lg transition"
+            title="Dupliquer"
+          >
+            <Copy className="w-5 h-5" />
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={deleting}
+            className="p-3 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition disabled:opacity-50"
+          >
+            <Trash2 className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+              <Truck className="w-5 h-5" />
+              Véhicule
+            </h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-slate-400">Marque et modèle</p>
+                <p className="text-lg font-semibold">{mission.vehicle_brand} {mission.vehicle_model}</p>
+              </div>
+              {mission.vehicle_plate && (
+                <div>
+                  <p className="text-sm text-slate-400">Plaque</p>
+                  <p className="text-lg font-semibold">{mission.vehicle_plate}</p>
+                </div>
+              )}
+              {mission.vehicle_vin && (
+                <div className="md:col-span-2">
+                  <p className="text-sm text-slate-400">VIN</p>
+                  <p className="text-lg font-mono text-slate-300">{mission.vehicle_vin}</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-4">Itinéraire</h2>
+            <div className="space-y-4">
+              <div className="flex gap-4">
+                <div className="flex flex-col items-center">
+                  <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center border-2 border-green-500">
+                    <MapPin className="w-5 h-5 text-green-400" />
+                  </div>
+                  <div className="flex-1 w-0.5 bg-gradient-to-b from-green-500 to-red-500 my-2 min-h-[60px]"></div>
+                  <div className="w-10 h-10 bg-red-500/20 rounded-full flex items-center justify-center border-2 border-red-500">
+                    <MapPin className="w-5 h-5 text-red-400" />
+                  </div>
+                </div>
+                <div className="flex-1 space-y-8">
+                  <div>
+                    <p className="text-sm text-slate-400 mb-1">Départ</p>
+                    <p className="font-semibold mb-2">{mission.pickup_address}</p>
+                    {mission.pickup_date && (
+                      <p className="text-sm text-slate-400 flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
+                        {new Date(mission.pickup_date).toLocaleString('fr-FR')}
+                      </p>
+                    )}
+                    <p className="text-sm text-slate-400 flex items-center gap-1 mt-1">
+                      <User className="w-4 h-4" />
+                      Contact: {getContactName(mission.pickup_contact_id)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-slate-400 mb-1">Arrivée</p>
+                    <p className="font-semibold mb-2">{mission.delivery_address}</p>
+                    {mission.delivery_date && (
+                      <p className="text-sm text-slate-400 flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
+                        {new Date(mission.delivery_date).toLocaleString('fr-FR')}
+                      </p>
+                    )}
+                    <p className="text-sm text-slate-400 flex items-center gap-1 mt-1">
+                      <User className="w-4 h-4" />
+                      Contact: {getContactName(mission.delivery_contact_id)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <Camera className="w-5 h-5" />
+                Inspections
+              </h2>
+              <button
+                onClick={() => {
+                  setInspectionType(departureInspection ? 'arrival' : 'departure');
+                  setShowInspectionModal(true);
+                }}
+                className="px-4 py-2 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-lg font-semibold hover:shadow-lg hover:shadow-teal-500/50 transition text-sm"
+              >
+                + Ajouter inspection
+              </button>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className={`p-4 rounded-lg border ${departureInspection ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-800/20 border-slate-700/50 border-dashed'}`}>
+                <h3 className="font-semibold mb-2 text-green-400">Inspection au départ</h3>
+                {departureInspection ? (
+                  <div className="space-y-2 text-sm">
+                    <p><span className="text-slate-400">Kilométrage:</span> {departureInspection.mileage} km</p>
+                    <p><span className="text-slate-400">Carburant:</span> {departureInspection.fuel_level}</p>
+                    <p><span className="text-slate-400">Extérieur:</span> {departureInspection.exterior_condition}</p>
+                    <p><span className="text-slate-400">Intérieur:</span> {departureInspection.interior_condition}</p>
+                    {departureInspection.damages && (
+                      <p><span className="text-slate-400">Dommages:</span> {departureInspection.damages}</p>
+                    )}
+                    <p className="text-xs text-slate-500 mt-2">
+                      {new Date(departureInspection.inspected_at).toLocaleDateString('fr-FR')}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 text-sm">Aucune inspection effectuée</p>
+                )}
+              </div>
+
+              <div className={`p-4 rounded-lg border ${arrivalInspection ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-800/20 border-slate-700/50 border-dashed'}`}>
+                <h3 className="font-semibold mb-2 text-red-400">Inspection à l'arrivée</h3>
+                {arrivalInspection ? (
+                  <div className="space-y-2 text-sm">
+                    <p><span className="text-slate-400">Kilométrage:</span> {arrivalInspection.mileage} km</p>
+                    <p><span className="text-slate-400">Carburant:</span> {arrivalInspection.fuel_level}</p>
+                    <p><span className="text-slate-400">Extérieur:</span> {arrivalInspection.exterior_condition}</p>
+                    <p><span className="text-slate-400">Intérieur:</span> {arrivalInspection.interior_condition}</p>
+                    {arrivalInspection.damages && (
+                      <p><span className="text-slate-400">Dommages:</span> {arrivalInspection.damages}</p>
+                    )}
+                    <p className="text-xs text-slate-500 mt-2">
+                      {new Date(arrivalInspection.inspected_at).toLocaleDateString('fr-FR')}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 text-sm">Aucune inspection effectuée</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {mission.notes && (
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl font-bold mb-4">Notes</h2>
+              <p className="text-slate-300 whitespace-pre-wrap">{mission.notes}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-4">Statut</h2>
+            <div className="space-y-4">
+              <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${getStatusColor(mission.status)}`}>
+                {getStatusIcon(mission.status)}
+                <span className="font-semibold">{getStatusLabel(mission.status)}</span>
+              </div>
+
+              <div className="space-y-2">
+                {mission.status !== 'in_progress' && mission.status !== 'completed' && mission.status !== 'cancelled' && (
+                  <button
+                    onClick={() => handleStatusChange('in_progress')}
+                    className="w-full px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 rounded-lg transition text-sm font-semibold flex items-center justify-center gap-2"
+                  >
+                    <Activity className="w-4 h-4" />
+                    Démarrer la mission
+                  </button>
+                )}
+                {mission.status === 'in_progress' && (
+                  <button
+                    onClick={() => handleStatusChange('completed')}
+                    className="w-full px-4 py-2 bg-green-500/20 hover:bg-green-500/30 text-green-400 rounded-lg transition text-sm font-semibold flex items-center justify-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Marquer comme terminée
+                  </button>
+                )}
+                {mission.status !== 'cancelled' && mission.status !== 'completed' && (
+                  <button
+                    onClick={() => handleStatusChange('cancelled')}
+                    className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition text-sm font-semibold flex items-center justify-center gap-2"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    Annuler la mission
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {mission.driver_id && (
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+              <h2 className="text-xl font-bold mb-4">Chauffeur</h2>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-teal-500/20 rounded-full flex items-center justify-center">
+                  <User className="w-6 h-6 text-teal-400" />
+                </div>
+                <div>
+                  <p className="font-semibold">{getContactName(mission.driver_id)}</p>
+                  <p className="text-sm text-slate-400">Chauffeur assigné</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {mission.price > 0 && (
+            <div className="bg-gradient-to-br from-teal-500/20 to-cyan-500/20 border border-teal-500/50 rounded-xl p-6">
+              <div className="flex items-center gap-2 text-slate-300 mb-2">
+                <DollarSign className="w-5 h-5" />
+                <span className="text-sm">Prix</span>
+              </div>
+              <p className="text-3xl font-bold">{mission.price.toLocaleString('fr-FR')}€</p>
+            </div>
+          )}
+
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-4">Timeline</h2>
+            <div className="space-y-4">
+              <div className="flex gap-3">
+                <div className="w-2 h-2 bg-teal-400 rounded-full mt-2"></div>
+                <div>
+                  <p className="text-sm font-semibold">Mission créée</p>
+                  <p className="text-xs text-slate-400">{new Date(mission.created_at).toLocaleString('fr-FR')}</p>
+                </div>
+              </div>
+              {mission.updated_at !== mission.created_at && (
+                <div className="flex gap-3">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full mt-2"></div>
+                  <div>
+                    <p className="text-sm font-semibold">Dernière mise à jour</p>
+                    <p className="text-xs text-slate-400">{new Date(mission.updated_at).toLocaleString('fr-FR')}</p>
+                  </div>
+                </div>
+              )}
+              {inspections.map((inspection) => (
+                <div key={inspection.id} className="flex gap-3">
+                  <div className={`w-2 h-2 rounded-full mt-2 ${inspection.type === 'departure' ? 'bg-green-400' : 'bg-red-400'}`}></div>
+                  <div>
+                    <p className="text-sm font-semibold">
+                      Inspection {inspection.type === 'departure' ? 'départ' : 'arrivée'}
+                    </p>
+                    <p className="text-xs text-slate-400">{new Date(inspection.inspected_at).toLocaleString('fr-FR')}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {showInspectionModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-800 rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-2xl font-bold mb-6">
+              Inspection {inspectionType === 'departure' ? 'au départ' : "à l'arrivée"}
+            </h2>
+
+            <form onSubmit={handleInspectionSubmit} className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Kilométrage (km)
+                  </label>
+                  <input
+                    type="number"
+                    value={inspectionForm.mileage}
+                    onChange={(e) => setInspectionForm({ ...inspectionForm, mileage: e.target.value })}
+                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Niveau de carburant
+                  </label>
+                  <select
+                    value={inspectionForm.fuel_level}
+                    onChange={(e) => setInspectionForm({ ...inspectionForm, fuel_level: e.target.value })}
+                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  >
+                    <option value="full">Plein</option>
+                    <option value="3/4">3/4</option>
+                    <option value="1/2">1/2</option>
+                    <option value="1/4">1/4</option>
+                    <option value="empty">Vide</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    État extérieur
+                  </label>
+                  <select
+                    value={inspectionForm.exterior_condition}
+                    onChange={(e) => setInspectionForm({ ...inspectionForm, exterior_condition: e.target.value })}
+                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  >
+                    <option value="excellent">Excellent</option>
+                    <option value="good">Bon</option>
+                    <option value="fair">Moyen</option>
+                    <option value="poor">Mauvais</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    État intérieur
+                  </label>
+                  <select
+                    value={inspectionForm.interior_condition}
+                    onChange={(e) => setInspectionForm({ ...inspectionForm, interior_condition: e.target.value })}
+                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  >
+                    <option value="excellent">Excellent</option>
+                    <option value="good">Bon</option>
+                    <option value="fair">Moyen</option>
+                    <option value="poor">Mauvais</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Nom de l'inspecteur
+                </label>
+                <input
+                  type="text"
+                  value={inspectionForm.inspector_name}
+                  onChange={(e) => setInspectionForm({ ...inspectionForm, inspector_name: e.target.value })}
+                  className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Dommages / Notes
+                </label>
+                <textarea
+                  value={inspectionForm.damages}
+                  onChange={(e) => setInspectionForm({ ...inspectionForm, damages: e.target.value })}
+                  rows={4}
+                  className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  placeholder="Décrire les dommages ou observations..."
+                />
+              </div>
+
+              <div className="flex gap-4 pt-4">
+                <button
+                  type="submit"
+                  className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white font-semibold py-3 rounded-lg hover:shadow-lg hover:shadow-teal-500/50 transition"
+                >
+                  Enregistrer l'inspection
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowInspectionModal(false);
+                    resetInspectionForm();
+                  }}
+                  className="px-6 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg transition font-semibold"
+                >
+                  Annuler
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

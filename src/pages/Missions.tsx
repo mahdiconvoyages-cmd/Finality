@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Filter, Truck, Calendar, MapPin, Package, TrendingUp, Sparkles } from 'lucide-react';
+import { Plus, Search, Filter, Truck, Calendar, MapPin, Package, TrendingUp, Sparkles, Download, Mail, Inbox } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -46,6 +46,46 @@ export default function Missions() {
       console.error('Error loading missions:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDownloadPDF = async (missionId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    try {
+      window.open(`/api/missions/${missionId}/pdf`, '_blank');
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      alert('Erreur lors du téléchargement du PDF');
+    }
+  };
+
+  const handleSendEmail = async (mission: Mission, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const subject = encodeURIComponent(`Rapport de mission ${mission.reference}`);
+    const body = encodeURIComponent(
+      `Bonjour,\n\nVeuillez trouver ci-joint le rapport de mission ${mission.reference}.\n\nVéhicule: ${mission.vehicle_brand} ${mission.vehicle_model}\nImmatriculation: ${mission.vehicle_plate || 'N/A'}\n\nCordialement`
+    );
+
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+  };
+
+  const openInbox = () => {
+    if (user?.email) {
+      const domain = user.email.split('@')[1];
+      const inboxUrls: { [key: string]: string } = {
+        'gmail.com': 'https://mail.google.com',
+        'outlook.com': 'https://outlook.live.com',
+        'hotmail.com': 'https://outlook.live.com',
+        'yahoo.com': 'https://mail.yahoo.com',
+        'icloud.com': 'https://www.icloud.com/mail',
+      };
+
+      const inboxUrl = inboxUrls[domain] || `https://${domain}`;
+      window.open(inboxUrl, '_blank');
     }
   };
 
@@ -105,17 +145,26 @@ export default function Missions() {
         <div className="animate-in slide-in-from-left duration-500">
           <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm animate-gradient text-shadow flex items-center gap-3">
             <Sparkles className="w-8 h-8 text-teal-500 animate-float" />
-            Missions
+            Mes Missions
           </h1>
-          <p className="text-slate-600 text-lg">Gérez vos missions de convoyage</p>
+          <p className="text-slate-600 text-lg">Missions créées par vous</p>
         </div>
-        <Link
-          to="/missions/create"
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-glow-teal px-6 py-3 rounded-xl font-bold hover:shadow-depth-xl hover:shadow-depth-xl hover:shadow-teal-500/60 transition-all duration-300 hover:-translate-y-1 animate-in slide-in-from-right duration-500"
-        >
-          <Plus className="w-5 h-5" />
-          Nouvelle mission
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={openInbox}
+            className="inline-flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-4 py-3 rounded-xl font-semibold hover:bg-slate-50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 animate-in slide-in-from-right duration-500"
+          >
+            <Inbox className="w-5 h-5" />
+            Inbox
+          </button>
+          <Link
+            to="/missions/create"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-glow-teal px-6 py-3 rounded-xl font-bold hover:shadow-depth-xl hover:shadow-depth-xl hover:shadow-teal-500/60 transition-all duration-300 hover:-translate-y-1 animate-in slide-in-from-right duration-500"
+          >
+            <Plus className="w-5 h-5" />
+            Nouvelle mission
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 animate-in slide-in-from-bottom duration-700">
@@ -211,14 +260,14 @@ export default function Missions() {
         ) : (
           <div className="grid gap-4">
             {filteredMissions.map((mission, index) => (
-              <Link
+              <div
                 key={mission.id}
-                to={`/missions/${mission.id}`}
                 style={{ animationDelay: `${index * 50}ms` }}
-                className="backdrop-blur-sm bg-white/50 border border-white/60 rounded-xl p-6 hover:bg-white/80 hover:shadow-depth-xl hover:border-teal-500/50 transition-all duration-300 hover:-translate-y-1 group hover-lift animate-in slide-in-from-bottom"
+                className="backdrop-blur-sm bg-white/50 border border-white/60 rounded-xl p-6 hover:bg-white/80 hover:shadow-depth-xl hover:border-teal-500/50 transition-all duration-300 group hover-lift animate-in slide-in-from-bottom"
               >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4">
+                <Link to={`/missions/${mission.id}`} className="block">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="flex items-start gap-4">
                     {mission.vehicle_image_url ? (
                       <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg border-2 border-teal-500/50">
                         <img
@@ -254,22 +303,43 @@ export default function Missions() {
                         </div>
                       </div>
                     </div>
+                    </div>
+                    <div className="flex lg:flex-col items-end gap-3 lg:gap-2 text-right">
+                      {mission.pickup_date && (
+                        <div className="flex items-center gap-2 text-sm text-slate-700 backdrop-blur bg-slate-500/10 px-3 py-1.5 rounded-xl border border-slate-500/20 font-medium">
+                          <Calendar className="w-4 h-4" />
+                          <span>{new Date(mission.pickup_date).toLocaleDateString('fr-FR')}</span>
+                        </div>
+                      )}
+                      {mission.price > 0 && (
+                        <p className="text-2xl font-black bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm animate-gradient text-shadow">
+                          {mission.price.toLocaleString('fr-FR')}€
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex lg:flex-col items-end gap-3 lg:gap-2 text-right">
-                    {mission.pickup_date && (
-                      <div className="flex items-center gap-2 text-sm text-slate-700 backdrop-blur bg-slate-500/10 px-3 py-1.5 rounded-xl border border-slate-500/20 font-medium">
-                        <Calendar className="w-4 h-4" />
-                        <span>{new Date(mission.pickup_date).toLocaleDateString('fr-FR')}</span>
-                      </div>
-                    )}
-                    {mission.price > 0 && (
-                      <p className="text-2xl font-black bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm animate-gradient text-shadow">
-                        {mission.price.toLocaleString('fr-FR')}€
-                      </p>
-                    )}
+                </Link>
+
+                {mission.status === 'completed' && (
+                  <div className="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-slate-600 font-semibold">Actions :</p>
+                    <button
+                      onClick={(e) => handleDownloadPDF(mission.id, e)}
+                      className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-300 hover:-translate-y-0.5 text-sm"
+                    >
+                      <Download className="w-4 h-4" />
+                      Télécharger PDF
+                    </button>
+                    <button
+                      onClick={(e) => handleSendEmail(mission, e)}
+                      className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white px-4 py-2 rounded-lg font-semibold hover:shadow-lg hover:shadow-teal-500/30 transition-all duration-300 hover:-translate-y-0.5 text-sm"
+                    >
+                      <Mail className="w-4 h-4" />
+                      Envoyer par email
+                    </button>
                   </div>
-                </div>
-              </Link>
+                )}
+              </div>
             ))}
           </div>
         )}

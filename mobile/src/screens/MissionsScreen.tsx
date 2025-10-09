@@ -9,6 +9,9 @@ import {
   RefreshControl,
   ActivityIndicator,
   Image,
+  Linking,
+  Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -66,6 +69,86 @@ export default function MissionsScreen() {
     loadMissions();
   };
 
+  const handleDownloadPDF = async (missionId: string) => {
+    try {
+      const pdfUrl = `${process.env.EXPO_PUBLIC_API_URL || ''}/api/missions/${missionId}/pdf`;
+      const supported = await Linking.canOpenURL(pdfUrl);
+
+      if (supported) {
+        await Linking.openURL(pdfUrl);
+      } else {
+        Alert.alert('Erreur', 'Impossible d\'ouvrir le PDF');
+      }
+    } catch (error) {
+      console.error('Error downloading PDF:', error);
+      Alert.alert('Erreur', 'Erreur lors du téléchargement du PDF');
+    }
+  };
+
+  const handleSendEmail = async (mission: Mission) => {
+    try {
+      const subject = `Rapport de mission ${mission.reference}`;
+      const body = `Bonjour,\n\nVeuillez trouver ci-joint le rapport de mission ${mission.reference}.\n\nVéhicule: ${mission.vehicle_brand} ${mission.vehicle_model}\nImmatriculation: ${mission.vehicle_plate || 'N/A'}\n\nCordialement`;
+
+      const emailUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const supported = await Linking.canOpenURL(emailUrl);
+
+      if (supported) {
+        await Linking.openURL(emailUrl);
+      } else {
+        Alert.alert('Erreur', 'Impossible d\'ouvrir l\'application email');
+      }
+    } catch (error) {
+      console.error('Error sending email:', error);
+      Alert.alert('Erreur', 'Erreur lors de l\'envoi de l\'email');
+    }
+  };
+
+  const openInbox = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user?.email) {
+        const domain = user.email.split('@')[1];
+        let inboxUrl = '';
+
+        const inboxUrls: { [key: string]: string } = {
+          'gmail.com': 'googlegmail://',
+          'outlook.com': 'ms-outlook://',
+          'hotmail.com': 'ms-outlook://',
+          'yahoo.com': 'ymail://',
+          'icloud.com': 'message://',
+        };
+
+        const webInboxUrls: { [key: string]: string } = {
+          'gmail.com': 'https://mail.google.com',
+          'outlook.com': 'https://outlook.live.com',
+          'hotmail.com': 'https://outlook.live.com',
+          'yahoo.com': 'https://mail.yahoo.com',
+          'icloud.com': 'https://www.icloud.com/mail',
+        };
+
+        inboxUrl = inboxUrls[domain] || '';
+
+        if (inboxUrl) {
+          const supported = await Linking.canOpenURL(inboxUrl);
+          if (supported) {
+            await Linking.openURL(inboxUrl);
+            return;
+          }
+        }
+
+        const webUrl = webInboxUrls[domain] || `https://${domain}`;
+        await Linking.openURL(webUrl);
+      }
+    } catch (error) {
+      console.error('Error opening inbox:', error);
+      Alert.alert('Erreur', 'Impossible d\'ouvrir votre boîte mail');
+    }
+  };
+
   const filteredMissions = missions.filter((mission) => {
     const matchesSearch =
       mission.reference.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -121,77 +204,105 @@ export default function MissionsScreen() {
     const statusColors = getStatusColor(item.status);
 
     return (
-      <TouchableOpacity
-        style={styles.card}
-        onPress={() => navigation.navigate('MissionDetail' as never, { missionId: item.id } as never)}
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.cardHeaderLeft}>
-            <Text style={styles.reference}>{item.reference}</Text>
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: statusColors.bg, borderColor: statusColors.border },
-              ]}
-            >
-              <Text style={[styles.statusText, { color: statusColors.text }]}>
-                {getStatusLabel(item.status)}
-              </Text>
+      <View style={styles.card}>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('MissionDetail' as never, { missionId: item.id } as never)}
+        >
+          <View style={styles.cardHeader}>
+            <View style={styles.cardHeaderLeft}>
+              <Text style={styles.reference}>{item.reference}</Text>
+              <View
+                style={[
+                  styles.statusBadge,
+                  { backgroundColor: statusColors.bg, borderColor: statusColors.border },
+                ]}
+              >
+                <Text style={[styles.statusText, { color: statusColors.text }]}>
+                  {getStatusLabel(item.status)}
+                </Text>
+              </View>
             </View>
-          </View>
-          <Feather name="chevron-right" size={24} color="#94a3b8" />
-        </View>
-
-        {item.vehicle_image_url && (
-          <Image source={{ uri: item.vehicle_image_url }} style={styles.vehicleImage} />
-        )}
-
-        <View style={styles.cardBody}>
-          <View style={styles.infoRow}>
-            <Feather name="truck" size={16} color="#64748b" />
-            <Text style={styles.infoText}>
-              {item.vehicle_brand} {item.vehicle_model}
-            </Text>
+            <Feather name="chevron-right" size={24} color="#94a3b8" />
           </View>
 
-          {item.vehicle_plate && (
-            <View style={styles.infoRow}>
-              <MaterialCommunityIcons name="card-text" size={16} color="#64748b" />
-              <Text style={styles.infoText}>{item.vehicle_plate}</Text>
-            </View>
+          {item.vehicle_image_url && (
+            <Image source={{ uri: item.vehicle_image_url }} style={styles.vehicleImage} />
           )}
 
-          <View style={styles.divider} />
-
-          <View style={styles.locationRow}>
-            <View style={styles.locationDot} />
-            <Text style={styles.locationText} numberOfLines={1}>
-              {item.pickup_address}
-            </Text>
-          </View>
-
-          <View style={styles.locationConnector} />
-
-          <View style={styles.locationRow}>
-            <View style={[styles.locationDot, styles.locationDotEnd]} />
-            <Text style={styles.locationText} numberOfLines={1}>
-              {item.delivery_address}
-            </Text>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.cardFooter}>
+          <View style={styles.cardBody}>
             <View style={styles.infoRow}>
-              <Feather name="calendar" size={14} color="#64748b" />
-              <Text style={styles.dateText}>
-                {new Date(item.pickup_date).toLocaleDateString('fr-FR')}
+              <Feather name="truck" size={16} color="#64748b" />
+              <Text style={styles.infoText}>
+                {item.vehicle_brand} {item.vehicle_model}
               </Text>
             </View>
-            <Text style={styles.priceText}>{item.price.toFixed(2)} €</Text>
+
+            {item.vehicle_plate && (
+              <View style={styles.infoRow}>
+                <MaterialCommunityIcons name="card-text" size={16} color="#64748b" />
+                <Text style={styles.infoText}>{item.vehicle_plate}</Text>
+              </View>
+            )}
+
+            <View style={styles.divider} />
+
+            <View style={styles.locationRow}>
+              <View style={styles.locationDot} />
+              <Text style={styles.locationText} numberOfLines={1}>
+                {item.pickup_address}
+              </Text>
+            </View>
+
+            <View style={styles.locationConnector} />
+
+            <View style={styles.locationRow}>
+              <View style={[styles.locationDot, styles.locationDotEnd]} />
+              <Text style={styles.locationText} numberOfLines={1}>
+                {item.delivery_address}
+              </Text>
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.cardFooter}>
+              <View style={styles.infoRow}>
+                <Feather name="calendar" size={14} color="#64748b" />
+                <Text style={styles.dateText}>
+                  {new Date(item.pickup_date).toLocaleDateString('fr-FR')}
+                </Text>
+              </View>
+              <Text style={styles.priceText}>{item.price.toFixed(2)} €</Text>
+            </View>
           </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+
+        {item.status === 'completed' && (
+          <View style={styles.actionsContainer}>
+            <Text style={styles.actionsLabel}>Actions :</Text>
+            <View style={styles.actionsButtons}>
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={() => handleDownloadPDF(item.id)}
+              >
+                <LinearGradient colors={['#3b82f6', '#2563eb']} style={styles.actionButtonGradient}>
+                  <Feather name="download" size={16} color="#fff" />
+                  <Text style={styles.actionButtonText}>PDF</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={() => handleSendEmail(item)}
+              >
+                <LinearGradient colors={['#14b8a6', '#0d9488']} style={styles.actionButtonGradient}>
+                  <Feather name="mail" size={16} color="#fff" />
+                  <Text style={styles.actionButtonText}>Email</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
     );
   };
 
@@ -228,15 +339,23 @@ export default function MissionsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Missions</Text>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={() => navigation.navigate('MissionCreate' as never)}
-        >
-          <LinearGradient colors={['#14b8a6', '#0d9488']} style={styles.addButtonGradient}>
-            <Feather name="plus" size={20} color="#fff" />
-          </LinearGradient>
-        </TouchableOpacity>
+        <View>
+          <Text style={styles.title}>Mes Missions</Text>
+          <Text style={styles.subtitle}>Missions créées par vous</Text>
+        </View>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity style={styles.inboxButton} onPress={openInbox}>
+            <Feather name="inbox" size={20} color="#475569" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => navigation.navigate('MissionCreate' as never)}
+          >
+            <LinearGradient colors={['#14b8a6', '#0d9488']} style={styles.addButtonGradient}>
+              <Feather name="plus" size={20} color="#fff" />
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.statsContainer}>
@@ -345,6 +464,26 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '700',
     color: '#0f172a',
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+  },
+  inboxButton: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
   },
   addButton: {
     borderRadius: 12,
@@ -561,6 +700,41 @@ const styles = StyleSheet.create({
   },
   emptyButtonText: {
     fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  actionsContainer: {
+    marginTop: 12,
+    paddingTop: 12,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+  },
+  actionsLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748b',
+    marginBottom: 8,
+  },
+  actionsButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionButton: {
+    flex: 1,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  actionButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  actionButtonText: {
+    fontSize: 13,
     fontWeight: '600',
     color: '#fff',
   },

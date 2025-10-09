@@ -236,9 +236,10 @@ export default function TeamMissions() {
 
       if (error) throw error;
       await loadMissions();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error completing mission:', error);
-      alert('Erreur lors de la finalisation de la mission');
+      const errorMessage = error?.message || 'Une erreur est survenue';
+      alert(`Erreur lors de la finalisation de la mission: ${errorMessage}`);
     }
   };
 

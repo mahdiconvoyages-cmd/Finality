@@ -257,9 +257,11 @@ export default function InspectionDeparture() {
 
       alert('Inspection terminée avec succès !');
       navigate('/team-missions');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error completing inspection:', error);
-      alert('Erreur lors de la finalisation de l\'inspection');
+      const errorMessage = error?.message || 'Une erreur est survenue lors de la finalisation';
+      alert(`Erreur: ${errorMessage}\n\nVous allez être redirigé vers vos missions.`);
+      setTimeout(() => navigate('/team-missions'), 1000);
     } finally {
       setSaving(false);
     }

@@ -238,9 +238,13 @@ export default function InspectionWizard() {
         .update({ status: 'completed' })
         .eq('id', data.id);
 
+      alert('Inspection finalisée avec succès !');
       navigate('/missions');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error generating PDF:', error);
+      const errorMessage = error?.message || 'Une erreur est survenue';
+      alert(`Erreur: ${errorMessage}\n\nVous allez être redirigé vers vos missions.`);
+      setTimeout(() => navigate('/missions'), 1000);
     } finally {
       setLoading(false);
     }

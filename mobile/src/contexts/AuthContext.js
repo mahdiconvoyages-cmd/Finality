@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const url = typeof event === 'string' ? event : event.url;
         if (!url) return;
-        if (!(url.startsWith('fleetcheck://') && url.includes('/auth/callback'))) return;
+        if (!(url.startsWith('xcrackz://') && url.includes('/auth/callback'))) return;
         if (handledUrls.has(url)) return;
         setHandledUrls(prev => new Set([...prev, url]));
         if (isExchanging) return;
@@ -120,7 +120,7 @@ export const AuthProvider = ({ children }) => {
 
   const signInWithGoogle = async () => {
     try {
-      const redirectTo = `fleetcheck://auth/callback`;
+      const redirectTo = `xcrackz://auth/callback`;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {

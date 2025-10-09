@@ -3,12 +3,12 @@ import 'dotenv/config';
 
 export default ({ config }) => ({
   ...config,
-  name: 'FleetCheck',
-  slug: 'fleetcheck-mobile-app',
+  name: 'xcrackz',
+  slug: 'xcrackz-mobile-app',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  scheme: 'fleetcheck',
+  scheme: 'xcrackz',
   userInterfaceStyle: 'light',
   splash: {
     image: './assets/splash-icon.png',
@@ -21,14 +21,14 @@ export default ({ config }) => ({
   assetBundlePatterns: ['**/*'],
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'com.fleetcheck.mobile',
+    bundleIdentifier: 'com.xcrackz.mobile',
   },
   android: {
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0B1220',
     },
-    package: 'com.fleetcheck.mobile',
+    package: 'com.xcrackz.mobile',
   },
   web: {
     favicon: './assets/favicon.png',

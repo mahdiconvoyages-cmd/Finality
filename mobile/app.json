@@ -1,9 +1,9 @@
 {
   "expo": {
     "main": "./index.js",
-    "name": "FleetCheck",
-    "slug": "fleetcheck-mobile-app",
-    "scheme": "fleetcheck",
+    "name": "xcrackz",
+    "slug": "xcrackz-mobile-app",
+    "scheme": "xcrackz",
     "userInterfaceStyle": "light",
     "owner": "xcrackz123",
     "platforms": [
@@ -22,7 +22,7 @@
     "ios": {
       "supportsTablet": true,
       "icon": "./assets/icon.png",
-      "bundleIdentifier": "com.fleetcheck.mobile",
+      "bundleIdentifier": "com.xcrackz.mobile",
       "infoPlist": {
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Cette application nécessite l'accès à votre localisation pour le suivi des missions en temps réel.",
         "NSLocationWhenInUseUsageDescription": "Cette application utilise votre localisation pour géolocaliser les photos d'inspection.",
@@ -35,7 +35,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B1220"
       },
-      "package": "com.fleetcheck.mobile",
+      "package": "com.xcrackz.mobile",
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",

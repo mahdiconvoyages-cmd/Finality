@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileText, Download, Eye, Search, Filter, Calendar, Truck, CheckCircle, AlertCircle, MapPin } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { generateInspectionReportHTML, downloadInspectionPDF, previewInspectionPDF } from '../services/reportPdfGenerator';
 
 interface Inspection {
   id: string;
@@ -32,10 +33,22 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [userProfile, setUserProfile] = useState<any>(null);
 
   useEffect(() => {
     loadInspections();
+    loadUserProfile();
   }, [user]);
+
+  const loadUserProfile = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (data) setUserProfile(data);
+  };
 
   const loadInspections = async () => {
     if (!user) return;
@@ -63,6 +76,82 @@ export default function Reports() {
       console.error('Error loading inspections:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDownloadPDF = async (inspection: Inspection) => {
+    if (!userProfile) return;
+
+    const html = generateInspectionReportHTML({
+      id: inspection.id,
+      type: inspection.inspection_type,
+      date: inspection.completed_at || inspection.created_at,
+      missionRef: inspection.missions?.reference || 'N/A',
+      vehicle: {
+        brand: inspection.missions?.vehicle_brand || '',
+        model: inspection.missions?.vehicle_model || '',
+        plate: inspection.missions?.vehicle_plate || '',
+      },
+      location: {
+        pickup: inspection.missions?.pickup_address || '',
+        delivery: inspection.missions?.delivery_address || '',
+      },
+      condition: {
+        overall: inspection.overall_condition,
+        mileage: inspection.mileage,
+        fuelLevel: inspection.fuel_level,
+        hasDamages: inspection.has_damages,
+        damageDescription: inspection.damage_description,
+      },
+      notes: inspection.notes,
+      inspector: {
+        name: userProfile.full_name || userProfile.email,
+        company: userProfile.company_name,
+      },
+    });
+
+    try {
+      await downloadInspectionPDF(html, `inspection-${inspection.missions?.reference || inspection.id}.pdf`);
+    } catch (error: any) {
+      alert(error.message);
+    }
+  };
+
+  const handlePreviewPDF = async (inspection: Inspection) => {
+    if (!userProfile) return;
+
+    const html = generateInspectionReportHTML({
+      id: inspection.id,
+      type: inspection.inspection_type,
+      date: inspection.completed_at || inspection.created_at,
+      missionRef: inspection.missions?.reference || 'N/A',
+      vehicle: {
+        brand: inspection.missions?.vehicle_brand || '',
+        model: inspection.missions?.vehicle_model || '',
+        plate: inspection.missions?.vehicle_plate || '',
+      },
+      location: {
+        pickup: inspection.missions?.pickup_address || '',
+        delivery: inspection.missions?.delivery_address || '',
+      },
+      condition: {
+        overall: inspection.overall_condition,
+        mileage: inspection.mileage,
+        fuelLevel: inspection.fuel_level,
+        hasDamages: inspection.has_damages,
+        damageDescription: inspection.damage_description,
+      },
+      notes: inspection.notes,
+      inspector: {
+        name: userProfile.full_name || userProfile.email,
+        company: userProfile.company_name,
+      },
+    });
+
+    try {
+      previewInspectionPDF(html);
+    } catch (error: any) {
+      alert(error.message);
     }
   };
 
@@ -272,19 +361,19 @@ export default function Reports() {
 
                     <div className="flex gap-2">
                       <button
+                        onClick={() => handlePreviewPDF(inspection)}
                         className="p-3 bg-slate-100 hover:bg-slate-200 rounded-lg transition text-slate-700"
-                        title="Voir le détail"
+                        title="Voir le PDF"
                       >
                         <Eye className="w-5 h-5" />
                       </button>
-                      {inspection.pdf_url && (
-                        <button
-                          className="p-3 bg-teal-100 hover:bg-teal-200 rounded-lg transition text-teal-700"
-                          title="Télécharger le PDF"
-                        >
-                          <Download className="w-5 h-5" />
-                        </button>
-                      )}
+                      <button
+                        onClick={() => handleDownloadPDF(inspection)}
+                        className="p-3 bg-teal-100 hover:bg-teal-200 rounded-lg transition text-teal-700"
+                        title="Télécharger le PDF"
+                      >
+                        <Download className="w-5 h-5" />
+                      </button>
                     </div>
                   </div>
                 </div>

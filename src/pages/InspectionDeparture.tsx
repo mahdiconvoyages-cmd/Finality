@@ -4,7 +4,6 @@ import { ArrowLeft, Camera, Check, AlertTriangle, Loader, CheckCircle, X, ArrowR
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
-import { offlineInspectionService } from '../services/offlineInspectionService';
 
 interface Mission {
   id: string;

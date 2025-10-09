@@ -1,11 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Check, Loader, CheckCircle, Scan } from 'lucide-react';
+import { ArrowLeft, Camera, Check, Loader, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
-import DocumentScanner from '../components/DocumentScanner';
-import { offlineInspectionService } from '../services/offlineInspectionService';
 
 interface Mission {
   id: string;
@@ -38,12 +36,10 @@ export default function InspectionArrival() {
   const [saving, setSaving] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [showDetailsForm, setShowDetailsForm] = useState(false);
-  const [showScanner, setShowScanner] = useState(false);
 
   const [notes, setNotes] = useState('');
   const [clientSignature, setClientSignature] = useState('');
   const [clientName, setClientName] = useState('');
-  const [scannedDocument, setScannedDocument] = useState<{ url: string; file: File } | null>(null);
 
   const [photoSteps, setPhotoSteps] = useState<PhotoStep[]>([
     {
@@ -185,15 +181,6 @@ export default function InspectionArrival() {
       };
       setPhotoSteps(newPhotoSteps);
 
-      if (!offlineInspectionService.isOnline()) {
-        await offlineInspectionService.savePhoto(
-          `${missionId}-${newPhotoSteps[currentStep].type}`,
-          missionId!,
-          file,
-          newPhotoSteps[currentStep].type
-        );
-      }
-
       if (currentStep < photoSteps.length - 1) {
         setCurrentStep(currentStep + 1);
       } else {
@@ -233,19 +220,6 @@ export default function InspectionArrival() {
     }
   };
 
-  const handleScanComplete = async (imageData: string, file: File) => {
-    setScannedDocument({ url: imageData, file });
-    setShowScanner(false);
-
-    if (!offlineInspectionService.isOnline()) {
-      await offlineInspectionService.savePhoto(
-        `${missionId}-scanned-document`,
-        missionId!,
-        file,
-        'scanned_document'
-      );
-    }
-  };
 
   const handleComplete = async () => {
     const photosNotTaken = photoSteps.filter(p => !p.validated).length;
@@ -273,14 +247,6 @@ export default function InspectionArrival() {
         status: 'completed',
         completed_at: new Date().toISOString(),
       };
-
-      if (!offlineInspectionService.isOnline()) {
-        await offlineInspectionService.saveInspection(missionId!, inspectionData);
-        await offlineInspectionService.addToSyncQueue('create', missionId!, inspectionData);
-        alert('Inspection enregistrée hors ligne. Elle sera synchronisée dès la connexion rétablie.');
-        navigate('/team-missions');
-        return;
-      }
 
       const { data: arrivalInspection, error: inspectionError } = await supabase
         .from('vehicle_inspections')
@@ -384,15 +350,6 @@ export default function InspectionArrival() {
     );
   }
 
-  if (showScanner) {
-    return (
-      <DocumentScanner
-        onScanComplete={handleScanComplete}
-        onCancel={() => setShowScanner(false)}
-      />
-    );
-  }
-
   if (showDetailsForm) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
@@ -428,46 +385,6 @@ export default function InspectionArrival() {
                 />
               </div>
             </div>
-          </div>
-
-          <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6">
-            <h2 className="text-xl font-bold mb-6">Document (optionnel)</h2>
-
-            {scannedDocument ? (
-              <div className="space-y-4">
-                <div className="relative">
-                  <img
-                    src={scannedDocument.url}
-                    alt="Document scanné"
-                    className="w-full rounded-lg border-2 border-teal-500"
-                  />
-                  <button
-                    onClick={() => setScannedDocument(null)}
-                    className="absolute top-2 right-2 bg-red-500 text-white p-2 rounded-full hover:bg-red-600 transition"
-                  >
-                    ×
-                  </button>
-                </div>
-                <button
-                  onClick={() => setShowScanner(true)}
-                  className="w-full px-6 py-3 bg-slate-700 text-white rounded-xl font-semibold hover:bg-slate-600 transition-all flex items-center justify-center gap-2"
-                >
-                  <Scan className="w-5 h-5" />
-                  Scanner un autre document
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={() => setShowScanner(true)}
-                className="w-full px-6 py-4 bg-gradient-to-r from-slate-700 to-slate-600 text-white rounded-xl font-semibold hover:from-slate-600 hover:to-slate-500 transition-all flex items-center justify-center gap-3"
-              >
-                <Scan className="w-6 h-6" />
-                Scanner un document
-              </button>
-            )}
-            <p className="text-sm text-slate-400 mt-3">
-              Vous pouvez scanner un document supplémentaire si nécessaire (bon de livraison, constat, etc.)
-            </p>
           </div>
 
           <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6">

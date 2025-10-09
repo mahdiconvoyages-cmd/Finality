@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck } from 'lucide-react';
+import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface Statistics {
@@ -19,6 +19,21 @@ interface User {
   full_name: string;
   created_at: string;
   is_admin: boolean;
+  is_verified: boolean;
+  user_type: string;
+  company_name?: string;
+  phone?: string;
+}
+
+interface UserWithCredits extends User {
+  credits?: {
+    credits_balance: number;
+  } | null;
+  subscription?: {
+    status: string;
+    plan: string;
+    current_period_end: string;
+  } | null;
 }
 
 interface Transaction {
@@ -34,19 +49,38 @@ interface Transaction {
 
 export default function Admin() {
   const [statistics, setStatistics] = useState<Statistics | null>(null);
-  const [recentUsers, setRecentUsers] = useState<User[]>([]);
+  const [allUsers, setAllUsers] = useState<UserWithCredits[]>([]);
+  const [filteredUsers, setFilteredUsers] = useState<UserWithCredits[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users'>('overview');
+
+  const [showGrantModal, setShowGrantModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<UserWithCredits | null>(null);
+  const [grantType, setGrantType] = useState<'credits' | 'subscription'>('credits');
+  const [grantAmount, setGrantAmount] = useState('');
+  const [grantPlan, setGrantPlan] = useState('premium');
+  const [grantDuration, setGrantDuration] = useState('30');
 
   useEffect(() => {
     loadAdminData();
   }, []);
 
+  useEffect(() => {
+    const filtered = allUsers.filter(user =>
+      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      user.company_name?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    setFilteredUsers(filtered);
+  }, [searchQuery, allUsers]);
+
   const loadAdminData = async () => {
     try {
       await Promise.all([
         loadStatistics(),
-        loadRecentUsers(),
+        loadAllUsers(),
         loadRecentTransactions(),
       ]);
     } catch (error) {
@@ -92,15 +126,19 @@ export default function Admin() {
     });
   };
 
-  const loadRecentUsers = async () => {
+  const loadAllUsers = async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, email, full_name, created_at, is_admin')
-      .order('created_at', { ascending: false })
-      .limit(5);
+      .select(`
+        *,
+        credits:user_credits(credits_balance),
+        subscription:subscriptions(status, plan, current_period_end)
+      `)
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
-    setRecentUsers(data || []);
+    setAllUsers(data || []);
+    setFilteredUsers(data || []);
   };
 
   const loadRecentTransactions = async () => {
@@ -112,6 +150,170 @@ export default function Admin() {
 
     if (error) throw error;
     setRecentTransactions(data || []);
+  };
+
+  const handleToggleAdmin = async (userId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_admin: !currentStatus })
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error updating admin status:', error);
+      alert('Erreur lors de la modification du statut admin');
+    } else {
+      alert(`Statut admin ${!currentStatus ? 'activé' : 'désactivé'} avec succès`);
+      loadAllUsers();
+    }
+  };
+
+  const handleToggleVerification = async (userId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ is_verified: !currentStatus })
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error updating verification status:', error);
+      alert('Erreur lors de la modification du statut de vérification');
+    } else {
+      alert(`Utilisateur ${!currentStatus ? 'vérifié' : 'non vérifié'} avec succès`);
+      loadAllUsers();
+    }
+  };
+
+  const handleDeleteUser = async (userId: string, userEmail: string) => {
+    if (!confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur ${userEmail} ?`)) {
+      return;
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .delete()
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error deleting user:', error);
+      alert('Erreur lors de la suppression de l\'utilisateur');
+    } else {
+      alert('Utilisateur supprimé avec succès');
+      loadAllUsers();
+    }
+  };
+
+  const handleGrantCredits = async () => {
+    if (!selectedUser || !grantAmount) return;
+
+    const amount = parseInt(grantAmount);
+    if (isNaN(amount) || amount <= 0) {
+      alert('Montant invalide');
+      return;
+    }
+
+    const { data: existingCredits } = await supabase
+      .from('user_credits')
+      .select('credits_balance')
+      .eq('user_id', selectedUser.id)
+      .single();
+
+    if (existingCredits) {
+      const { error } = await supabase
+        .from('user_credits')
+        .update({
+          credits_balance: existingCredits.credits_balance + amount
+        })
+        .eq('user_id', selectedUser.id);
+
+      if (error) {
+        console.error('Error updating credits:', error);
+        alert('Erreur lors de l\'ajout des crédits');
+        return;
+      }
+    } else {
+      const { error } = await supabase
+        .from('user_credits')
+        .insert([{
+          user_id: selectedUser.id,
+          credits_balance: amount
+        }]);
+
+      if (error) {
+        console.error('Error creating credits:', error);
+        alert('Erreur lors de la création des crédits');
+        return;
+      }
+    }
+
+    alert(`${amount} crédits ajoutés avec succès`);
+    setShowGrantModal(false);
+    setSelectedUser(null);
+    setGrantAmount('');
+    loadAllUsers();
+  };
+
+  const handleGrantSubscription = async () => {
+    if (!selectedUser || !grantPlan || !grantDuration) return;
+
+    const days = parseInt(grantDuration);
+    if (isNaN(days) || days <= 0) {
+      alert('Durée invalide');
+      return;
+    }
+
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + days);
+
+    const { data: existingSub } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', selectedUser.id)
+      .single();
+
+    if (existingSub) {
+      const { error } = await supabase
+        .from('subscriptions')
+        .update({
+          plan: grantPlan,
+          status: 'active',
+          current_period_end: endDate.toISOString(),
+        })
+        .eq('user_id', selectedUser.id);
+
+      if (error) {
+        console.error('Error updating subscription:', error);
+        alert('Erreur lors de la mise à jour de l\'abonnement');
+        return;
+      }
+    } else {
+      const { error } = await supabase
+        .from('subscriptions')
+        .insert([{
+          user_id: selectedUser.id,
+          plan: grantPlan,
+          status: 'active',
+          current_period_start: new Date().toISOString(),
+          current_period_end: endDate.toISOString(),
+        }]);
+
+      if (error) {
+        console.error('Error creating subscription:', error);
+        alert('Erreur lors de la création de l\'abonnement');
+        return;
+      }
+    }
+
+    alert(`Abonnement ${grantPlan} (${days} jours) accordé avec succès`);
+    setShowGrantModal(false);
+    setSelectedUser(null);
+    setGrantPlan('premium');
+    setGrantDuration('30');
+    loadAllUsers();
+  };
+
+  const openGrantModal = (user: UserWithCredits, type: 'credits' | 'subscription') => {
+    setSelectedUser(user);
+    setGrantType(type);
+    setShowGrantModal(true);
   };
 
   if (loading) {
@@ -131,165 +333,389 @@ export default function Admin() {
         <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
           Administration
         </h1>
-        <p className="text-slate-600 text-lg">Vue d'ensemble et gestion de la plateforme</p>
+        <p className="text-slate-600 text-lg">Gestion complète de la plateforme</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-in slide-in-from-bottom duration-700">
-        <div className="bg-white border border-blue-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <Users className="w-6 h-6 text-blue-600" />
-            </div>
-            <span className="text-3xl font-bold text-blue-600">{statistics?.total_users || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-blue-900">Utilisateurs</p>
-        </div>
-
-        <div className="bg-white border border-teal-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-teal-100 rounded-lg">
-              <Truck className="w-6 h-6 text-teal-600" />
-            </div>
-            <span className="text-3xl font-bold text-teal-600">{statistics?.total_missions || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-teal-900">Missions totales</p>
-        </div>
-
-        <div className="bg-white border border-green-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <DollarSign className="w-6 h-6 text-green-600" />
-            </div>
-            <span className="text-3xl font-bold text-green-600">
-              {statistics?.total_revenue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })}€
-            </span>
-          </div>
-          <p className="text-sm font-semibold text-green-900">Revenus totaux</p>
-        </div>
-
-        <div className="bg-white border border-amber-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-amber-100 rounded-lg">
-              <CreditCard className="w-6 h-6 text-amber-600" />
-            </div>
-            <span className="text-3xl font-bold text-amber-600">{statistics?.total_credits_distributed || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-amber-900">Crédits distribués</p>
-        </div>
-
-        <div className="bg-white border border-purple-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-purple-100 rounded-lg">
-              <TrendingUp className="w-6 h-6 text-purple-600" />
-            </div>
-            <span className="text-3xl font-bold text-purple-600">{statistics?.missions_in_progress || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-purple-900">Missions en cours</p>
-        </div>
-
-        <div className="bg-white border border-pink-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-pink-100 rounded-lg">
-              <Package className="w-6 h-6 text-pink-600" />
-            </div>
-            <span className="text-3xl font-bold text-pink-600">{statistics?.missions_completed || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-pink-900">Missions terminées</p>
-        </div>
-
-        <div className="bg-white border border-indigo-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-indigo-100 rounded-lg">
-              <ShoppingCart className="w-6 h-6 text-indigo-600" />
-            </div>
-            <span className="text-3xl font-bold text-indigo-600">{statistics?.total_transactions || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-indigo-900">Transactions</p>
-        </div>
-
-        <div className="bg-white border border-cyan-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-3 bg-cyan-100 rounded-lg">
-              <UserCheck className="w-6 h-6 text-cyan-600" />
-            </div>
-            <span className="text-3xl font-bold text-cyan-600">{statistics?.total_contacts || 0}</span>
-          </div>
-          <p className="text-sm font-semibold text-cyan-900">Contacts</p>
-        </div>
+      <div className="flex gap-4 border-b border-slate-200">
+        <button
+          onClick={() => setActiveTab('overview')}
+          className={`px-6 py-3 font-semibold transition-all ${
+            activeTab === 'overview'
+              ? 'border-b-2 border-teal-500 text-teal-600'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Vue d'ensemble
+        </button>
+        <button
+          onClick={() => setActiveTab('users')}
+          className={`px-6 py-3 font-semibold transition-all ${
+            activeTab === 'users'
+              ? 'border-b-2 border-teal-500 text-teal-600'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          Gestion des utilisateurs ({allUsers.length})
+        </button>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-left duration-700">
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
-            <Users className="w-6 h-6 text-blue-600" />
-            Utilisateurs récents
-          </h2>
-          <div className="space-y-3">
-            {recentUsers.map((user, index) => (
-              <div
-                key={user.id}
-                style={{ animationDelay: `${index * 50}ms` }}
-                className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition animate-in slide-in-from-bottom"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold">
-                    {user.email?.charAt(0).toUpperCase()}
-                  </div>
+      {activeTab === 'overview' ? (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-in slide-in-from-bottom duration-700">
+            <div className="bg-white border border-blue-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-blue-100 rounded-lg">
+                  <Users className="w-6 h-6 text-blue-600" />
+                </div>
+                <span className="text-3xl font-bold text-blue-600">{statistics?.total_users || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-blue-900">Utilisateurs</p>
+            </div>
+
+            <div className="bg-white border border-teal-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-teal-100 rounded-lg">
+                  <Truck className="w-6 h-6 text-teal-600" />
+                </div>
+                <span className="text-3xl font-bold text-teal-600">{statistics?.total_missions || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-teal-900">Missions totales</p>
+            </div>
+
+            <div className="bg-white border border-green-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-green-100 rounded-lg">
+                  <DollarSign className="w-6 h-6 text-green-600" />
+                </div>
+                <span className="text-3xl font-bold text-green-600">
+                  {statistics?.total_revenue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })}€
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-green-900">Revenus totaux</p>
+            </div>
+
+            <div className="bg-white border border-amber-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-amber-100 rounded-lg">
+                  <CreditCard className="w-6 h-6 text-amber-600" />
+                </div>
+                <span className="text-3xl font-bold text-amber-600">{statistics?.total_credits_distributed || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-amber-900">Crédits distribués</p>
+            </div>
+
+            <div className="bg-white border border-purple-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-purple-100 rounded-lg">
+                  <TrendingUp className="w-6 h-6 text-purple-600" />
+                </div>
+                <span className="text-3xl font-bold text-purple-600">{statistics?.missions_in_progress || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-purple-900">Missions en cours</p>
+            </div>
+
+            <div className="bg-white border border-pink-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-pink-100 rounded-lg">
+                  <Package className="w-6 h-6 text-pink-600" />
+                </div>
+                <span className="text-3xl font-bold text-pink-600">{statistics?.missions_completed || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-pink-900">Missions terminées</p>
+            </div>
+
+            <div className="bg-white border border-indigo-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-indigo-100 rounded-lg">
+                  <ShoppingCart className="w-6 h-6 text-indigo-600" />
+                </div>
+                <span className="text-3xl font-bold text-indigo-600">{statistics?.total_transactions || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-indigo-900">Transactions</p>
+            </div>
+
+            <div className="bg-white border border-cyan-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-cyan-100 rounded-lg">
+                  <UserCheck className="w-6 h-6 text-cyan-600" />
+                </div>
+                <span className="text-3xl font-bold text-cyan-600">{statistics?.total_contacts || 0}</span>
+              </div>
+              <p className="text-sm font-semibold text-cyan-900">Contacts</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-right duration-700">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
+              <ShoppingCart className="w-6 h-6 text-green-600" />
+              Transactions récentes
+            </h2>
+            <div className="space-y-3">
+              {recentTransactions.map((transaction, index) => (
+                <div
+                  key={transaction.id}
+                  style={{ animationDelay: `${index * 50}ms` }}
+                  className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition animate-in slide-in-from-bottom"
+                >
                   <div>
-                    <p className="font-semibold text-slate-900">{user.full_name || 'Utilisateur'}</p>
-                    <p className="text-sm text-slate-600">{user.email}</p>
+                    <p className="font-semibold text-slate-900">{transaction.profiles?.email}</p>
+                    <p className="text-sm text-slate-600">{transaction.credits} crédits</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-green-600">{Number(transaction.amount).toFixed(2)}€</p>
+                    <span
+                      className={`inline-block px-2 py-1 text-xs font-bold rounded-full ${
+                        transaction.payment_status === 'paid'
+                          ? 'bg-green-100 text-green-700'
+                          : transaction.payment_status === 'pending'
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {transaction.payment_status.toUpperCase()}
+                    </span>
                   </div>
                 </div>
-                <div className="text-right">
-                  {user.is_admin && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full">
-                      ADMIN
-                    </span>
-                  )}
-                  <p className="text-xs text-slate-500 mt-1">
-                    {new Date(user.created_at).toLocaleDateString('fr-FR')}
-                  </p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        </>
+      ) : (
+        <div className="space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-6">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Rechercher par email, nom ou entreprise..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                />
+              </div>
+            </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-right duration-700">
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
-            <ShoppingCart className="w-6 h-6 text-green-600" />
-            Transactions récentes
-          </h2>
-          <div className="space-y-3">
-            {recentTransactions.map((transaction, index) => (
-              <div
-                key={transaction.id}
-                style={{ animationDelay: `${index * 50}ms` }}
-                className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition animate-in slide-in-from-bottom"
-              >
-                <div>
-                  <p className="font-semibold text-slate-900">{transaction.profiles?.email}</p>
-                  <p className="text-sm text-slate-600">{transaction.credits} crédits</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-green-600">{Number(transaction.amount).toFixed(2)}€</p>
-                  <span
-                    className={`inline-block px-2 py-1 text-xs font-bold rounded-full ${
-                      transaction.payment_status === 'paid'
-                        ? 'bg-green-100 text-green-700'
-                        : transaction.payment_status === 'pending'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-red-100 text-red-700'
-                    }`}
-                  >
-                    {transaction.payment_status.toUpperCase()}
-                  </span>
-                </div>
-              </div>
-            ))}
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Utilisateur</th>
+                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Type</th>
+                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Crédits</th>
+                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Abonnement</th>
+                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Statut</th>
+                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Date</th>
+                    <th className="text-right py-3 px-4 font-semibold text-slate-700">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers.map((user) => (
+                    <tr key={user.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold">
+                            {user.email?.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-slate-900">{user.full_name || 'N/A'}</p>
+                            <p className="text-sm text-slate-600">{user.email}</p>
+                            {user.company_name && (
+                              <p className="text-xs text-slate-500">{user.company_name}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className="inline-block px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">
+                          {user.user_type || 'client'}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900">
+                            {user.credits?.credits_balance || 0}
+                          </span>
+                          <button
+                            onClick={() => openGrantModal(user, 'credits')}
+                            className="p-1 hover:bg-amber-100 rounded transition"
+                            title="Ajouter des crédits"
+                          >
+                            <Plus className="w-4 h-4 text-amber-600" />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        {user.subscription ? (
+                          <div className="flex items-center gap-2">
+                            <span className={`inline-block px-2 py-1 text-xs font-semibold rounded-full ${
+                              user.subscription.status === 'active'
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-gray-100 text-gray-700'
+                            }`}>
+                              {user.subscription.plan}
+                            </span>
+                            <button
+                              onClick={() => openGrantModal(user, 'subscription')}
+                              className="p-1 hover:bg-teal-100 rounded transition"
+                              title="Gérer l'abonnement"
+                            >
+                              <Gift className="w-4 h-4 text-teal-600" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => openGrantModal(user, 'subscription')}
+                            className="flex items-center gap-1 text-sm text-teal-600 hover:text-teal-700 font-semibold"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Ajouter
+                          </button>
+                        )}
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex gap-2">
+                          {user.is_admin && (
+                            <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700">
+                              ADMIN
+                            </span>
+                          )}
+                          {user.is_verified && (
+                            <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-green-100 text-green-700">
+                              VÉRIFIÉ
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 text-sm text-slate-600">
+                        {new Date(user.created_at).toLocaleDateString('fr-FR')}
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleToggleAdmin(user.id, user.is_admin)}
+                            className={`p-2 rounded-lg transition ${
+                              user.is_admin
+                                ? 'bg-red-100 text-red-600 hover:bg-red-200'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                            title={user.is_admin ? 'Retirer admin' : 'Promouvoir admin'}
+                          >
+                            <Shield className="w-4 h-4" />
+                          </button>
+
+                          <button
+                            onClick={() => handleToggleVerification(user.id, user.is_verified)}
+                            className={`p-2 rounded-lg transition ${
+                              user.is_verified
+                                ? 'bg-green-100 text-green-600 hover:bg-green-200'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                            title={user.is_verified ? 'Retirer vérification' : 'Vérifier'}
+                          >
+                            {user.is_verified ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteUser(user.id, user.email)}
+                            className="p-2 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg transition"
+                            title="Supprimer l'utilisateur"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {showGrantModal && selectedUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 className="text-2xl font-bold mb-4 text-slate-900">
+              {grantType === 'credits' ? 'Ajouter des crédits' : 'Gérer l\'abonnement'}
+            </h3>
+
+            <div className="mb-4 p-4 bg-slate-50 rounded-lg">
+              <p className="text-sm text-slate-600">Utilisateur</p>
+              <p className="font-semibold text-slate-900">{selectedUser.email}</p>
+            </div>
+
+            {grantType === 'credits' ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Nombre de crédits
+                  </label>
+                  <input
+                    type="number"
+                    value={grantAmount}
+                    onChange={(e) => setGrantAmount(e.target.value)}
+                    min="1"
+                    placeholder="100"
+                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Plan
+                  </label>
+                  <select
+                    value={grantPlan}
+                    onChange={(e) => setGrantPlan(e.target.value)}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  >
+                    <option value="basic">Basic</option>
+                    <option value="premium">Premium</option>
+                    <option value="enterprise">Enterprise</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Durée (jours)
+                  </label>
+                  <input
+                    type="number"
+                    value={grantDuration}
+                    onChange={(e) => setGrantDuration(e.target.value)}
+                    min="1"
+                    placeholder="30"
+                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => {
+                  setShowGrantModal(false);
+                  setSelectedUser(null);
+                  setGrantAmount('');
+                }}
+                className="flex-1 px-4 py-3 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300 transition"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={grantType === 'credits' ? handleGrantCredits : handleGrantSubscription}
+                className="flex-1 px-4 py-3 bg-gradient-to-r from-teal-500 to-blue-500 text-white font-semibold rounded-lg hover:from-teal-600 hover:to-blue-600 transition"
+              >
+                Confirmer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

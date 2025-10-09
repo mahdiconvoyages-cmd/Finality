@@ -23,6 +23,11 @@ interface Inspection {
     pickup_address: string;
     delivery_address: string;
   };
+  inspection_photos?: {
+    photo_url: string;
+    photo_type: string;
+    description: string;
+  }[];
 }
 
 export default function Reports() {
@@ -63,6 +68,11 @@ export default function Reports() {
             vehicle_plate,
             pickup_address,
             delivery_address
+          ),
+          inspection_photos (
+            photo_url,
+            photo_type,
+            description
           )
         `)
         .eq('inspector_id', user.id)
@@ -82,7 +92,7 @@ export default function Reports() {
 
     const html = generateInspectionReportHTML({
       id: inspection.id,
-      type: inspection.inspection_type,
+      type: inspection.inspection_type as 'pickup' | 'delivery',
       date: inspection.completed_at || inspection.created_at,
       missionRef: inspection.missions?.reference || 'N/A',
       vehicle: {
@@ -108,6 +118,7 @@ export default function Reports() {
         name: userProfile.full_name || userProfile.email,
         company: userProfile.company_name,
       },
+      photos: inspection.inspection_photos || [],
     });
 
     try {
@@ -122,7 +133,7 @@ export default function Reports() {
 
     const html = generateInspectionReportHTML({
       id: inspection.id,
-      type: inspection.inspection_type,
+      type: inspection.inspection_type as 'pickup' | 'delivery',
       date: inspection.completed_at || inspection.created_at,
       missionRef: inspection.missions?.reference || 'N/A',
       vehicle: {
@@ -148,6 +159,7 @@ export default function Reports() {
         name: userProfile.full_name || userProfile.email,
         company: userProfile.company_name,
       },
+      photos: inspection.inspection_photos || [],
     });
 
     try {

@@ -24,6 +24,29 @@ interface InspectionData {
     name: string;
     company?: string;
   };
+  photos?: {
+    photo_url: string;
+    photo_type: string;
+    description?: string;
+  }[];
+}
+
+function formatPhotoType(photoType: string): string {
+  const typeMap: { [key: string]: string } = {
+    'front': 'Vue de face',
+    'back': 'Vue arrière',
+    'left_side': 'Côté gauche',
+    'right_side': 'Côté droit',
+    'interior': 'Intérieur',
+    'dashboard': 'Tableau de bord',
+    'arrival_front': 'Vue de face (arrivée)',
+    'arrival_back': 'Vue arrière (arrivée)',
+    'arrival_left': 'Côté gauche (arrivée)',
+    'arrival_right': 'Côté droit (arrivée)',
+    'arrival_interior': 'Intérieur (arrivée)',
+    'arrival_dashboard': 'Tableau de bord (arrivée)',
+  };
+  return typeMap[photoType] || photoType;
 }
 
 export function generateInspectionReportHTML(data: InspectionData): string {
@@ -304,12 +327,45 @@ export function generateInspectionReportHTML(data: InspectionData): string {
       margin: 0 auto;
     }
 
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .photo-item {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-caption {
+      padding: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      background: #f8fafc;
+      text-align: center;
+    }
+
     @media print {
       body {
         padding: 0;
       }
       .container {
         box-shadow: none;
+      }
+      .photo-item img {
+        max-height: 200px;
       }
     }
   </style>
@@ -403,6 +459,20 @@ export function generateInspectionReportHTML(data: InspectionData): string {
         </div>
       ` : ''}
     </div>
+
+    ${data.photos && data.photos.length > 0 ? `
+    <div class="section">
+      <div class="section-title">Photos d'inspection</div>
+      <div class="photos-grid">
+        ${data.photos.map(photo => `
+          <div class="photo-item">
+            <img src="${photo.photo_url}" alt="${photo.photo_type}" onerror="this.style.display='none'; this.nextElementSibling.textContent='Image non disponible';">
+            <div class="photo-caption">${formatPhotoType(photo.photo_type)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    ` : ''}
 
     <div class="section">
       <div class="section-title">Inspecteur</div>

@@ -58,6 +58,8 @@ export default function TeamMissions() {
   const [filterRole, setFilterRole] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchMission, setSearchMission] = useState('');
+  const [showStartModal, setShowStartModal] = useState(false);
+  const [missionToStart, setMissionToStart] = useState<Mission | null>(null);
 
   const [assignmentForm, setAssignmentForm] = useState({
     contact_id: '',
@@ -212,19 +214,14 @@ export default function TeamMissions() {
     }
   };
 
-  const handleStartMission = async (missionId: string) => {
-    try {
-      const { error } = await supabase
-        .from('missions')
-        .update({ status: 'in_progress' })
-        .eq('id', missionId);
+  const handleStartMission = (mission: Mission) => {
+    setMissionToStart(mission);
+    setShowStartModal(true);
+  };
 
-      if (error) throw error;
-      await loadMissions();
-    } catch (error) {
-      console.error('Error starting mission:', error);
-      alert('Erreur lors du démarrage de la mission');
-    }
+  const confirmStartMission = () => {
+    if (!missionToStart) return;
+    window.location.href = `/inspection/departure/${missionToStart.id}`;
   };
 
   const handleCompleteMission = async (missionId: string) => {
@@ -448,7 +445,7 @@ export default function TeamMissions() {
                     {mission.status === 'pending' && (
                       <>
                         <button
-                          onClick={() => handleStartMission(mission.id)}
+                          onClick={() => handleStartMission(mission)}
                           className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:shadow-lg transition text-sm font-semibold"
                         >
                           <Play className="w-4 h-4" />
@@ -659,6 +656,56 @@ export default function TeamMissions() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showStartModal && missionToStart && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-slate-900">État des lieux départ</h3>
+              <button
+                onClick={() => {
+                  setShowStartModal(false);
+                  setMissionToStart(null);
+                }}
+                className="p-2 hover:bg-slate-100 rounded-lg transition"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="mb-6 p-4 bg-amber-50 rounded-xl border border-amber-200">
+              <p className="text-slate-700 text-center">
+                Êtes-vous sûr de vouloir réaliser l'état des lieux de départ sur la version web ?
+              </p>
+            </div>
+
+            <div className="mb-4 p-4 bg-teal-50 rounded-xl">
+              <h4 className="font-semibold text-slate-900">{missionToStart.reference}</h4>
+              <p className="text-sm text-slate-600 mt-1">
+                {missionToStart.vehicle_brand} {missionToStart.vehicle_model}
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowStartModal(false);
+                  setMissionToStart(null);
+                }}
+                className="flex-1 px-6 py-3 border-2 border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition font-semibold"
+              >
+                Non
+              </button>
+              <button
+                onClick={confirmStartMission}
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition shadow-lg font-semibold"
+              >
+                Oui
+              </button>
             </div>
           </div>
         </div>

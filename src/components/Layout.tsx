@@ -55,7 +55,7 @@ export default function Layout({ children }: LayoutProps) {
 
   const menuItems = [
     { path: '/dashboard', icon: LayoutDashboard, label: 'Tableau de bord', color: 'text-blue-400', hoverColor: 'group-hover:text-blue-300' },
-    { path: '/team', icon: Users, label: 'Équipe & Missions', color: 'text-teal-400', hoverColor: 'group-hover:text-teal-300' },
+    { path: '/team-missions', icon: Users, label: 'Équipe & Missions', color: 'text-teal-400', hoverColor: 'group-hover:text-teal-300' },
     { path: '/tracking', icon: MapPin, label: 'Tracking', color: 'text-green-400', hoverColor: 'group-hover:text-green-300' },
     { path: '/contacts', icon: Users, label: 'Contacts', color: 'text-violet-400', hoverColor: 'group-hover:text-violet-300' },
     { path: '/billing', icon: FileText, label: 'Facturation', color: 'text-yellow-400', hoverColor: 'group-hover:text-yellow-300' },

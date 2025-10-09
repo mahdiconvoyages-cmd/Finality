@@ -131,8 +131,7 @@ export default function Admin() {
       .from('profiles')
       .select(`
         *,
-        credits:user_credits(balance),
-        subscription:subscriptions(status, plan, current_period_end)
+        credits:user_credits(balance)
       `)
       .order('created_at', { ascending: false });
 

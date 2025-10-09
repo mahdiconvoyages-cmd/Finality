@@ -104,7 +104,7 @@ export default function Profile() {
         supabase
           .from('missions')
           .select('status')
-          .eq('created_by', user.id),
+          .eq('user_id', user.id),
         supabase
           .from('user_credits')
           .select('balance')

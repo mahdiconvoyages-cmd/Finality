@@ -1,0 +1,319 @@
+import { supabase } from '../lib/supabase';
+
+export interface Mission {
+  id: string;
+  reference: string;
+  status: string;
+  vehicle_brand: string;
+  vehicle_model: string;
+  vehicle_plate: string;
+  vehicle_vin?: string;
+  vehicle_image_url?: string;
+  pickup_address: string;
+  pickup_date: string;
+  pickup_lat?: number;
+  pickup_lng?: number;
+  pickup_contact_id?: string;
+  delivery_address: string;
+  delivery_date: string;
+  delivery_lat?: number;
+  delivery_lng?: number;
+  delivery_contact_id?: string;
+  driver_id?: string;
+  price: number;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  user_id: string;
+}
+
+export interface MissionWithContacts extends Mission {
+  pickup_contact?: Contact;
+  delivery_contact?: Contact;
+  driver?: Contact;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  type: string;
+  company_name?: string;
+}
+
+export interface Inspection {
+  id: string;
+  mission_id: string;
+  type: 'departure' | 'arrival';
+  vehicle_mileage: number;
+  fuel_level: string;
+  exterior_condition: string;
+  interior_condition: string;
+  notes?: string;
+  damages?: any;
+  inspector_signature?: string;
+  client_signature?: string;
+  location_latitude?: number;
+  location_longitude?: number;
+  location_address?: string;
+  inspected_at: string;
+  created_at: string;
+}
+
+export interface Assignment {
+  id: string;
+  mission_id: string;
+  contact_id: string;
+  payment_ht: number;
+  commission: number;
+  status: string;
+  assigned_at: string;
+}
+
+export async function getMissions(userId: string): Promise<Mission[]> {
+  const { data, error } = await supabase
+    .from('missions')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching missions:', error);
+    throw error;
+  }
+
+  return data || [];
+}
+
+export async function getMissionById(
+  missionId: string
+): Promise<MissionWithContacts | null> {
+  const { data, error } = await supabase
+    .from('missions')
+    .select(`
+      *,
+      pickup_contact:contacts!missions_pickup_contact_id_fkey(*),
+      delivery_contact:contacts!missions_delivery_contact_id_fkey(*),
+      driver:contacts!missions_driver_id_fkey(*)
+    `)
+    .eq('id', missionId)
+    .single();
+
+  if (error) {
+    console.error('Error fetching mission:', error);
+    return null;
+  }
+
+  return data;
+}
+
+export async function createMission(
+  missionData: Partial<Mission>
+): Promise<Mission | null> {
+  const { data, error } = await supabase
+    .from('missions')
+    .insert([missionData])
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error creating mission:', error);
+    throw error;
+  }
+
+  return data;
+}
+
+export async function updateMission(
+  missionId: string,
+  updates: Partial<Mission>
+): Promise<Mission | null> {
+  const { data, error } = await supabase
+    .from('missions')
+    .update(updates)
+    .eq('id', missionId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error updating mission:', error);
+    throw error;
+  }
+
+  return data;
+}
+
+export async function deleteMission(missionId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('missions')
+    .delete()
+    .eq('id', missionId);
+
+  if (error) {
+    console.error('Error deleting mission:', error);
+    return false;
+  }
+
+  return true;
+}
+
+export async function getMissionInspections(
+  missionId: string
+): Promise<Inspection[]> {
+  const { data, error } = await supabase
+    .from('vehicle_inspections')
+    .select('*')
+    .eq('mission_id', missionId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching inspections:', error);
+    return [];
+  }
+
+  return data || [];
+}
+
+export async function getDriverMissions(driverId: string): Promise<Mission[]> {
+  const { data, error } = await supabase
+    .from('missions')
+    .select('*')
+    .eq('driver_id', driverId)
+    .order('pickup_date', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching driver missions:', error);
+    throw error;
+  }
+
+  return data || [];
+}
+
+export async function getContacts(userId: string): Promise<Contact[]> {
+  const { data, error } = await supabase
+    .from('contacts')
+    .select('*')
+    .eq('user_id', userId)
+    .order('name', { ascending: true });
+
+  if (error) {
+    console.error('Error fetching contacts:', error);
+    throw error;
+  }
+
+  return data || [];
+}
+
+export async function assignMissionToDriver(
+  missionId: string,
+  driverId: string,
+  paymentHT: number,
+  commission: number
+): Promise<Assignment | null> {
+  const { data: assignment, error: assignError } = await supabase
+    .from('mission_assignments')
+    .insert([
+      {
+        mission_id: missionId,
+        contact_id: driverId,
+        payment_ht: paymentHT,
+        commission: commission,
+        status: 'assigned',
+      },
+    ])
+    .select()
+    .single();
+
+  if (assignError) {
+    console.error('Error creating assignment:', assignError);
+    throw assignError;
+  }
+
+  const { error: updateError } = await supabase
+    .from('missions')
+    .update({ driver_id: driverId, status: 'assigned' })
+    .eq('id', missionId);
+
+  if (updateError) {
+    console.error('Error updating mission:', updateError);
+    throw updateError;
+  }
+
+  return assignment;
+}
+
+export async function getMissionAssignments(
+  userId: string
+): Promise<Assignment[]> {
+  const { data, error } = await supabase
+    .from('mission_assignments')
+    .select(
+      `
+      *,
+      mission:missions(*),
+      contact:contacts(*)
+    `
+    )
+    .eq('mission.user_id', userId)
+    .order('assigned_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching assignments:', error);
+    return [];
+  }
+
+  return data || [];
+}
+
+export function subscribeMissionUpdates(
+  missionId: string,
+  callback: (payload: any) => void
+) {
+  const subscription = supabase
+    .channel(`mission:${missionId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'missions',
+        filter: `id=eq.${missionId}`,
+      },
+      callback
+    )
+    .subscribe();
+
+  return subscription;
+}
+
+export async function uploadVehicleImage(
+  file: any,
+  missionId: string
+): Promise<string | null> {
+  const fileExt = file.uri.split('.').pop();
+  const fileName = `${missionId}-${Date.now()}.${fileExt}`;
+  const filePath = `vehicle-images/${fileName}`;
+
+  const formData = new FormData();
+  formData.append('file', {
+    uri: file.uri,
+    type: file.type || 'image/jpeg',
+    name: fileName,
+  } as any);
+
+  const { data, error } = await supabase.storage
+    .from('missions')
+    .upload(filePath, formData);
+
+  if (error) {
+    console.error('Error uploading image:', error);
+    return null;
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from('missions').getPublicUrl(filePath);
+
+  return publicUrl;
+}

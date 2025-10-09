@@ -27,7 +27,7 @@ interface User {
 
 interface UserWithCredits extends User {
   credits?: {
-    credits_balance: number;
+    balance: number;
   } | null;
   subscription?: {
     status: string;
@@ -107,12 +107,12 @@ export default function Admin() {
       supabase.from('missions').select('*', { count: 'exact', head: true }).eq('status', 'completed'),
       supabase.from('transactions').select('*', { count: 'exact', head: true }),
       supabase.from('transactions').select('amount').eq('payment_status', 'paid'),
-      supabase.from('user_credits').select('credits_balance'),
+      supabase.from('user_credits').select('balance'),
       supabase.from('contacts').select('*', { count: 'exact', head: true }),
     ]);
 
     const totalRevenue = revenueData?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
-    const totalCreditsDistributed = creditsData?.reduce((sum, c) => sum + Number(c.credits_balance), 0) || 0;
+    const totalCreditsDistributed = creditsData?.reduce((sum, c) => sum + Number(c.balance), 0) || 0;
 
     setStatistics({
       total_users: totalUsers || 0,
@@ -131,7 +131,7 @@ export default function Admin() {
       .from('profiles')
       .select(`
         *,
-        credits:user_credits(credits_balance),
+        credits:user_credits(balance),
         subscription:subscriptions(status, plan, current_period_end)
       `)
       .order('created_at', { ascending: false });
@@ -212,7 +212,7 @@ export default function Admin() {
 
     const { data: existingCredits } = await supabase
       .from('user_credits')
-      .select('credits_balance')
+      .select('balance')
       .eq('user_id', selectedUser.id)
       .single();
 
@@ -220,7 +220,7 @@ export default function Admin() {
       const { error } = await supabase
         .from('user_credits')
         .update({
-          credits_balance: existingCredits.credits_balance + amount
+          balance: existingCredits.balance + amount
         })
         .eq('user_id', selectedUser.id);
 
@@ -234,7 +234,7 @@ export default function Admin() {
         .from('user_credits')
         .insert([{
           user_id: selectedUser.id,
-          credits_balance: amount
+          balance: amount
         }]);
 
       if (error) {
@@ -534,7 +534,7 @@ export default function Admin() {
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-slate-900">
-                            {user.credits?.credits_balance || 0}
+                            {user.credits?.balance || 0}
                           </span>
                           <button
                             onClick={() => openGrantModal(user, 'credits')}

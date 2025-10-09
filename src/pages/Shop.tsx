@@ -15,7 +15,7 @@ interface CreditPackage {
 }
 
 interface UserCredits {
-  credits_balance: number;
+  balance: number;
 }
 
 export default function Shop() {
@@ -54,7 +54,7 @@ export default function Shop() {
     try {
       const { data, error } = await supabase
         .from('user_credits')
-        .select('credits_balance')
+        .select('balance')
         .eq('user_id', user.id)
         .maybeSingle();
 
@@ -63,7 +63,7 @@ export default function Shop() {
       if (!data) {
         const { data: newCredits, error: insertError } = await supabase
           .from('user_credits')
-          .insert([{ user_id: user.id, credits_balance: 0 }])
+          .insert([{ user_id: user.id, balance: 0 }])
           .select()
           .single();
 
@@ -149,7 +149,7 @@ export default function Shop() {
             </div>
             <div>
               <p className="text-white/90 text-sm uppercase tracking-wide font-semibold">Votre solde</p>
-              <p className="text-4xl font-black">{userCredits?.credits_balance || 0} crédits</p>
+              <p className="text-4xl font-black">{userCredits?.balance || 0} crédits</p>
               {subscription.hasActiveSubscription && subscription.daysRemaining !== null && (
                 <div className="flex items-center gap-2 mt-2">
                   <Clock className="w-4 h-4" />

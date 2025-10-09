@@ -39,7 +39,7 @@ export default function Layout({ children }: LayoutProps) {
           .maybeSingle(),
         supabase
           .from('user_credits')
-          .select('credits_balance')
+          .select('balance')
           .eq('user_id', user.id)
           .maybeSingle()
       ]);
@@ -49,8 +49,8 @@ export default function Layout({ children }: LayoutProps) {
         setFirstName(profileResult.data.first_name);
       }
 
-      if (creditsResult.data?.credits_balance !== undefined) {
-        setCredits(creditsResult.data.credits_balance);
+      if (creditsResult.data?.balance !== undefined) {
+        setCredits(creditsResult.data.balance);
       } else {
         setCredits(0);
       }

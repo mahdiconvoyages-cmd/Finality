@@ -107,7 +107,7 @@ export default function Profile() {
           .eq('created_by', user.id),
         supabase
           .from('user_credits')
-          .select('credits_balance')
+          .select('balance')
           .eq('user_id', user.id)
           .maybeSingle(),
       ]);
@@ -120,7 +120,7 @@ export default function Profile() {
         total_missions: missions.length,
         completed_missions: completedMissions,
         in_progress_missions: inProgressMissions,
-        credits_balance: creditsResult.data?.credits_balance || 0,
+        credits_balance: creditsResult.data?.balance || 0,
       });
     } catch (err) {
       console.error('Error loading stats:', err);

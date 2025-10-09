@@ -17,6 +17,9 @@ export default function Layout({ children }: LayoutProps) {
   const { signOut, user } = useAuth();
   const { isAdmin } = useAdmin();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState(true);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [topbarHovered, setTopbarHovered] = useState(false);
   const [firstName, setFirstName] = useState<string>('');
   const [credits, setCredits] = useState<number | null>(null);
 
@@ -64,29 +67,51 @@ export default function Layout({ children }: LayoutProps) {
     { path: '/shop', icon: ShoppingBag, label: 'Boutique', color: 'text-emerald-400', hoverColor: 'group-hover:text-emerald-300' },
   ];
 
+  const shouldShowSidebar = sidebarPinned || sidebarHovered || sidebarOpen;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-teal-50 text-slate-900 flex relative">
       <FloatingParticles />
-      <aside className={`
+      <aside
+        onMouseEnter={() => setSidebarHovered(true)}
+        onMouseLeave={() => setSidebarHovered(false)}
+        className={`
         fixed inset-y-0 left-0 z-50
         w-64 backdrop-blur-2xl bg-gradient-to-b from-slate-900/50 via-slate-800/55 to-slate-900/60 border-r border-teal-400/20 text-white shadow-depth-xl shadow-teal-500/10
-        transform transition-transform duration-200 ease-in-out
+        transform transition-transform duration-300 ease-in-out
         flex flex-col
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        ${shouldShowSidebar ? 'translate-x-0' : '-translate-x-full'}
       `}>
-        <div className="p-6 border-b border-teal-400/20 bg-gradient-to-r from-teal-500/10 to-cyan-500/10 flex items-center justify-center flex-shrink-0 relative">
+        <div className="p-6 border-b border-teal-400/20 bg-gradient-to-r from-teal-500/10 to-cyan-500/10 flex items-center justify-between flex-shrink-0 relative">
           <Link
             to="/dashboard"
             className="text-2xl font-black tracking-tight bg-gradient-to-r from-teal-400 via-cyan-400 to-blue-400 bg-clip-text text-transparent hover:scale-105 transition-transform animate-gradient"
           >
             xCrackz
           </Link>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="lg:hidden text-slate-400 hover:text-white transition absolute right-4"
-          >
-            <X className="w-6 h-6" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSidebarPinned(!sidebarPinned)}
+              className="hidden lg:block text-slate-400 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
+              title={sidebarPinned ? "Masquer automatiquement" : "Épingler la sidebar"}
+            >
+              {sidebarPinned ? (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              )}
+            </button>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden text-slate-400 hover:text-white transition"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
         </div>
 
         <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
@@ -180,15 +205,31 @@ export default function Layout({ children }: LayoutProps) {
         />
       )}
 
-      <div className="flex-1 flex flex-col min-h-screen lg:ml-64">
-        <header className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40">
+      <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${sidebarPinned ? 'lg:ml-64' : 'lg:ml-0'}`}>
+        <header
+          onMouseEnter={() => setTopbarHovered(true)}
+          onMouseLeave={() => setTopbarHovered(false)}
+          className={`backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky z-40 transition-all duration-300 ${
+            sidebarPinned || topbarHovered ? 'top-0' : '-top-24'
+          }`}>
           <div className="flex items-center justify-between">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden text-slate-300 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden text-slate-300 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
+              >
+                <Menu className="w-6 h-6" />
+              </button>
+              {!sidebarPinned && (
+                <button
+                  onClick={() => setSidebarPinned(true)}
+                  className="hidden lg:block text-slate-300 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
+                  title="Épingler la sidebar"
+                >
+                  <Menu className="w-6 h-6" />
+                </button>
+              )}
+            </div>
 
             <div className="flex-1 lg:flex-none"></div>
 

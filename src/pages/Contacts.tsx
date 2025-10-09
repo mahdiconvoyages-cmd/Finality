@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Users, Phone, Mail, Building, Trash2 } from 'lucide-react';
+import { Plus, Search, Users, Phone, Mail, Building, Trash2, Calendar, Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { getContactCalendarAccess, shareCalendarWithContact, getMySharedPermissions, revokeCalendarAccess, type CalendarAccess } from '../services/calendarService';
+import CalendarView from '../components/CalendarView';
 
 interface Contact {
   id: string;
@@ -30,6 +32,10 @@ export default function Contacts() {
   const [searchPhone, setSearchPhone] = useState('');
   const [searchingUser, setSearchingUser] = useState(false);
   const [userFound, setUserFound] = useState<any>(null);
+  const [calendarAccess, setCalendarAccess] = useState<CalendarAccess | null>(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
 
   useEffect(() => {
     loadContacts();
@@ -156,6 +162,34 @@ export default function Contacts() {
     setUserFound(null);
   };
 
+  const handleViewCalendar = async (contact: Contact) => {
+    const access = await getContactCalendarAccess(contact.id);
+    if (access) {
+      setCalendarAccess(access);
+      setShowCalendar(true);
+    } else {
+      alert('Ce contact ne partage pas son planning avec vous');
+    }
+  };
+
+  const handleShareMyCalendar = (contact: Contact) => {
+    setSelectedContact(contact);
+    setShowShareModal(true);
+  };
+
+  const handleConfirmShare = async (permissionLevel: 'view' | 'edit' | 'full') => {
+    if (!selectedContact) return;
+
+    const success = await shareCalendarWithContact(selectedContact.id, permissionLevel);
+    if (success) {
+      alert('Planning partagé avec succès!');
+      setShowShareModal(false);
+      setSelectedContact(null);
+    } else {
+      alert('Erreur lors du partage du planning');
+    }
+  };
+
   const filteredContacts = contacts.filter((contact) => {
     const matchesSearch =
       contact.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -265,6 +299,20 @@ export default function Contacts() {
                     </div>
                   </div>
                   <div className="flex gap-1">
+                    <button
+                      onClick={() => handleViewCalendar(contact)}
+                      className="p-2 hover:bg-teal-500/20 text-teal-600 rounded-lg transition"
+                      title="Voir le planning"
+                    >
+                      <Calendar className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleShareMyCalendar(contact)}
+                      className="p-2 hover:bg-blue-500/20 text-blue-600 rounded-lg transition"
+                      title="Partager mon planning"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
                     <button
                       onClick={() => handleDelete(contact.id)}
                       className="p-2 hover:bg-red-500/20 text-red-400 rounded-lg transition"
@@ -420,6 +468,66 @@ export default function Contacts() {
             )}
           </div>
         </div>
+      )}
+
+      {showShareModal && selectedContact && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <h2 className="text-2xl font-bold mb-4 text-slate-900">Partager mon planning</h2>
+            <p className="text-slate-600 mb-6">
+              Partager votre planning avec <strong>{selectedContact.name}</strong>
+            </p>
+
+            <div className="space-y-3">
+              <button
+                onClick={() => handleConfirmShare('view')}
+                className="w-full p-4 border-2 border-slate-200 rounded-lg hover:border-teal-500 hover:bg-teal-50 transition text-left"
+              >
+                <div className="font-semibold text-slate-900">Lecture seule</div>
+                <div className="text-sm text-slate-600">Peut uniquement voir vos événements</div>
+              </button>
+
+              <button
+                onClick={() => handleConfirmShare('edit')}
+                className="w-full p-4 border-2 border-slate-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition text-left"
+              >
+                <div className="font-semibold text-slate-900">Lecture et écriture</div>
+                <div className="text-sm text-slate-600">Peut voir et créer/modifier des événements</div>
+              </button>
+
+              <button
+                onClick={() => handleConfirmShare('full')}
+                className="w-full p-4 border-2 border-slate-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition text-left"
+              >
+                <div className="font-semibold text-slate-900">Contrôle total</div>
+                <div className="text-sm text-slate-600">Peut tout faire, y compris supprimer</div>
+              </button>
+            </div>
+
+            <button
+              onClick={() => {
+                setShowShareModal(false);
+                setSelectedContact(null);
+              }}
+              className="w-full mt-4 px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition font-semibold"
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+
+      {showCalendar && calendarAccess && (
+        <CalendarView
+          ownerId={calendarAccess.calendar_owner_id}
+          ownerName={calendarAccess.calendar_owner_name}
+          canEdit={calendarAccess.can_edit}
+          canDelete={calendarAccess.can_delete}
+          onClose={() => {
+            setShowCalendar(false);
+            setCalendarAccess(null);
+          }}
+        />
       )}
     </div>
   );

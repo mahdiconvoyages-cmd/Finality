@@ -7,14 +7,12 @@ import { generateInspectionReportHTML, downloadInspectionPDF, previewInspectionP
 interface Inspection {
   id: string;
   mission_id: string;
-  inspection_type: 'pickup' | 'delivery';
+  inspection_type: string;
   overall_condition: string;
-  mileage: number;
+  mileage_km: number;
   fuel_level: number;
-  has_damages: boolean;
-  damage_description: string;
+  damages: any[];
   notes: string;
-  pdf_url: string;
   created_at: string;
   completed_at: string;
   missions?: {
@@ -55,7 +53,7 @@ export default function Reports() {
 
     try {
       const { data, error } = await supabase
-        .from('inspections')
+        .from('vehicle_inspections')
         .select(`
           *,
           missions:mission_id (
@@ -67,7 +65,7 @@ export default function Reports() {
             delivery_address
           )
         `)
-        .eq('user_id', user.id)
+        .eq('inspector_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -98,10 +96,12 @@ export default function Reports() {
       },
       condition: {
         overall: inspection.overall_condition,
-        mileage: inspection.mileage,
+        mileage: inspection.mileage_km,
         fuelLevel: inspection.fuel_level,
-        hasDamages: inspection.has_damages,
-        damageDescription: inspection.damage_description,
+        hasDamages: inspection.damages && inspection.damages.length > 0,
+        damageDescription: inspection.damages && inspection.damages.length > 0
+          ? inspection.damages.map((d: any) => d.description || '').join(', ')
+          : '',
       },
       notes: inspection.notes,
       inspector: {
@@ -136,10 +136,12 @@ export default function Reports() {
       },
       condition: {
         overall: inspection.overall_condition,
-        mileage: inspection.mileage,
+        mileage: inspection.mileage_km,
         fuelLevel: inspection.fuel_level,
-        hasDamages: inspection.has_damages,
-        damageDescription: inspection.damage_description,
+        hasDamages: inspection.damages && inspection.damages.length > 0,
+        damageDescription: inspection.damages && inspection.damages.length > 0
+          ? inspection.damages.map((d: any) => d.description || '').join(', ')
+          : '',
       },
       notes: inspection.notes,
       inspector: {
@@ -162,16 +164,20 @@ export default function Reports() {
       inspection.missions?.vehicle_model?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       inspection.missions?.vehicle_plate?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesType = typeFilter === 'all' || inspection.inspection_type === typeFilter;
+    const matchesType =
+      typeFilter === 'all' ||
+      inspection.inspection_type === typeFilter ||
+      (typeFilter === 'departure' && inspection.inspection_type === 'pickup') ||
+      (typeFilter === 'arrival' && inspection.inspection_type === 'delivery');
 
     return matchesSearch && matchesType;
   });
 
   const stats = {
     total: inspections.length,
-    pickup: inspections.filter((i) => i.inspection_type === 'pickup').length,
-    delivery: inspections.filter((i) => i.inspection_type === 'delivery').length,
-    withDamages: inspections.filter((i) => i.has_damages).length,
+    pickup: inspections.filter((i) => i.inspection_type === 'departure' || i.inspection_type === 'pickup').length,
+    delivery: inspections.filter((i) => i.inspection_type === 'arrival' || i.inspection_type === 'delivery').length,
+    withDamages: inspections.filter((i) => i.damages && i.damages.length > 0).length,
   };
 
   if (loading) {
@@ -248,8 +254,8 @@ export default function Reports() {
               className="bg-white/80 border border-slate-200 rounded-lg pl-10 pr-8 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 appearance-none"
             >
               <option value="all">Tous les types</option>
-              <option value="pickup">Enlèvement</option>
-              <option value="delivery">Livraison</option>
+              <option value="departure">Enlèvement</option>
+              <option value="arrival">Livraison</option>
             </select>
           </div>
         </div>
@@ -274,12 +280,12 @@ export default function Reports() {
                     <div className="flex items-center gap-3 mb-3">
                       <div
                         className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                          inspection.inspection_type === 'pickup'
+                          inspection.inspection_type === 'departure' || inspection.inspection_type === 'pickup'
                             ? 'bg-green-500/20 text-green-600'
                             : 'bg-blue-500/20 text-blue-600'
                         }`}
                       >
-                        {inspection.inspection_type === 'pickup' ? (
+                        {inspection.inspection_type === 'departure' || inspection.inspection_type === 'pickup' ? (
                           <MapPin className="w-6 h-6" />
                         ) : (
                           <CheckCircle className="w-6 h-6" />
@@ -287,7 +293,7 @@ export default function Reports() {
                       </div>
                       <div>
                         <h3 className="font-bold text-lg text-slate-900">
-                          {inspection.inspection_type === 'pickup' ? 'Inspection Enlèvement' : 'Inspection Livraison'}
+                          {inspection.inspection_type === 'departure' || inspection.inspection_type === 'pickup' ? 'Inspection Enlèvement' : 'Inspection Livraison'}
                         </h3>
                         <p className="text-sm text-slate-600">
                           Mission: {inspection.missions?.reference || 'N/A'}
@@ -304,10 +310,10 @@ export default function Reports() {
                         </span>
                       </div>
 
-                      {inspection.mileage && (
+                      {inspection.mileage_km && (
                         <div className="flex items-center gap-4 text-sm text-slate-600">
                           <span>
-                            <strong>Kilométrage:</strong> {inspection.mileage.toLocaleString('fr-FR')} km
+                            <strong>Kilométrage:</strong> {inspection.mileage_km.toLocaleString('fr-FR')} km
                           </span>
                           <span>
                             <strong>Carburant:</strong> {inspection.fuel_level}%
@@ -315,14 +321,16 @@ export default function Reports() {
                         </div>
                       )}
 
-                      {inspection.has_damages && (
+                      {inspection.damages && inspection.damages.length > 0 && (
                         <div className="flex items-start gap-2 p-3 bg-orange-50 border border-orange-200 rounded-lg">
                           <AlertCircle className="w-5 h-5 text-orange-600 mt-0.5" />
                           <div>
                             <p className="font-semibold text-orange-800">Dommages constatés</p>
-                            {inspection.damage_description && (
-                              <p className="text-sm text-orange-700 mt-1">{inspection.damage_description}</p>
-                            )}
+                            {inspection.damages.map((damage: any, idx: number) => (
+                              <p key={idx} className="text-sm text-orange-700 mt-1">
+                                {damage.description || 'Dommage non décrit'}
+                              </p>
+                            ))}
                           </div>
                         </div>
                       )}
@@ -349,7 +357,7 @@ export default function Reports() {
                   </div>
 
                   <div className="flex lg:flex-col items-center lg:items-end gap-3">
-                    {inspection.has_damages ? (
+                    {inspection.damages && inspection.damages.length > 0 ? (
                       <span className="px-4 py-2 bg-orange-100 text-orange-700 rounded-lg text-sm font-semibold border border-orange-300">
                         Avec dommages
                       </span>

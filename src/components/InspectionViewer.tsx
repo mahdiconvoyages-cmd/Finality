@@ -17,7 +17,13 @@ interface VehicleInspection {
   fuel_level: number;
   mileage_km: number;
   notes: string;
-  signature_url: string | null;
+  client_signature: string | null;
+  client_name: string | null;
+  keys_count?: number;
+  has_vehicle_documents?: boolean;
+  has_registration_card?: boolean;
+  vehicle_is_full?: boolean;
+  windshield_condition?: string;
   completed_at: string;
   created_at: string;
 }
@@ -165,7 +171,7 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100]">
         <div className="bg-white rounded-2xl p-8">
           <div className="flex items-center gap-3">
             <div className="animate-spin rounded-full h-8 w-8 border-4 border-slate-200 border-t-teal-500"></div>
@@ -178,7 +184,7 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4 overflow-y-auto">
         <div className="bg-white rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col my-8">
           <div className="flex items-center justify-between p-6 border-b border-slate-200">
             <div>
@@ -272,6 +278,80 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
                   </div>
                 </div>
 
+                {activeTab === 'departure' && currentInspection.keys_count !== undefined && (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
+                      <p className="text-sm text-slate-600 mb-1">Nombre de clés</p>
+                      <p className="text-2xl font-bold text-slate-900">{currentInspection.keys_count}</p>
+                    </div>
+
+                    <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
+                      <p className="text-sm text-slate-600 mb-2">Documents de bord</p>
+                      <div className="flex items-center gap-2">
+                        {currentInspection.has_vehicle_documents ? (
+                          <>
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                            <span className="text-sm font-semibold text-green-700">Présents</span>
+                          </>
+                        ) : (
+                          <>
+                            <X className="w-5 h-5 text-red-500" />
+                            <span className="text-sm font-semibold text-red-700">Absents</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
+                      <p className="text-sm text-slate-600 mb-2">Carte grise</p>
+                      <div className="flex items-center gap-2">
+                        {currentInspection.has_registration_card ? (
+                          <>
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                            <span className="text-sm font-semibold text-green-700">Présente</span>
+                          </>
+                        ) : (
+                          <>
+                            <X className="w-5 h-5 text-red-500" />
+                            <span className="text-sm font-semibold text-red-700">Absente</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
+                      <p className="text-sm text-slate-600 mb-2">Véhicule plein</p>
+                      <div className="flex items-center gap-2">
+                        {currentInspection.vehicle_is_full ? (
+                          <>
+                            <CheckCircle className="w-5 h-5 text-green-500" />
+                            <span className="text-sm font-semibold text-green-700">Oui</span>
+                          </>
+                        ) : (
+                          <>
+                            <X className="w-5 h-5 text-amber-500" />
+                            <span className="text-sm font-semibold text-amber-700">Non</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'departure' && currentInspection.windshield_condition && (
+                  <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
+                    <p className="text-sm font-semibold text-slate-700 mb-2">État du pare-brise</p>
+                    <span className={`inline-block px-3 py-1 rounded-lg text-sm font-semibold border ${
+                      currentInspection.windshield_condition === 'bon' ? 'text-green-600 bg-green-50 border-green-200' :
+                      currentInspection.windshield_condition === 'impact' ? 'text-amber-600 bg-amber-50 border-amber-200' :
+                      'text-red-600 bg-red-50 border-red-200'
+                    }`}>
+                      {currentInspection.windshield_condition === 'bon' ? 'Bon' :
+                       currentInspection.windshield_condition === 'impact' ? 'Impact' : 'Fissuré'}
+                    </span>
+                  </div>
+                )}
+
                 {currentInspection.notes && (
                   <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <p className="text-sm font-semibold text-slate-700 mb-2">Notes et observations</p>
@@ -315,12 +395,14 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
                   )}
                 </div>
 
-                {currentInspection.signature_url && (
+                {currentInspection.client_signature && (
                   <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
-                    <p className="text-sm font-semibold text-slate-700 mb-3">Signature</p>
+                    <p className="text-sm font-semibold text-slate-700 mb-3">
+                      Signature du client {currentInspection.client_name && `- ${currentInspection.client_name}`}
+                    </p>
                     <div className="bg-white border-2 border-slate-300 rounded-lg p-4 inline-block">
                       <img
-                        src={currentInspection.signature_url}
+                        src={currentInspection.client_signature}
                         alt="Signature"
                         className="h-24"
                       />

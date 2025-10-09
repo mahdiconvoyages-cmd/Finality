@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus } from 'lucide-react';
+import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus, Truck, Package, TrendingUp, Calendar, Eye, Edit, Trash2, Play, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
@@ -47,7 +47,7 @@ interface Assignment {
 
 export default function TeamMissions() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'team' | 'assignments'>('team');
+  const [activeTab, setActiveTab] = useState<'missions' | 'team' | 'assignments'>('missions');
   const [missions, setMissions] = useState<Mission[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -56,6 +56,8 @@ export default function TeamMissions() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRole, setFilterRole] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchMission, setSearchMission] = useState('');
 
   const [assignmentForm, setAssignmentForm] = useState({
     contact_id: '',
@@ -171,6 +173,92 @@ export default function TeamMissions() {
     !assignments.some(a => a.mission_id === mission.id)
   );
 
+  const missionStats = {
+    total: missions.length,
+    pending: missions.filter(m => m.status === 'pending').length,
+    in_progress: missions.filter(m => m.status === 'in_progress').length,
+    completed: missions.filter(m => m.status === 'completed').length,
+  };
+
+  const filteredMissions = missions.filter((mission) => {
+    const matchesSearch =
+      mission.reference.toLowerCase().includes(searchMission.toLowerCase()) ||
+      mission.vehicle_brand.toLowerCase().includes(searchMission.toLowerCase()) ||
+      mission.vehicle_model.toLowerCase().includes(searchMission.toLowerCase()) ||
+      mission.vehicle_plate?.toLowerCase().includes(searchMission.toLowerCase());
+
+    const matchesStatus = statusFilter === 'all' || mission.status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'completed': return 'text-green-600 bg-green-500/10 border-green-500/30';
+      case 'in_progress': return 'text-blue-600 bg-blue-500/10 border-blue-500/30';
+      case 'pending': return 'text-amber-600 bg-amber-500/10 border-amber-500/30';
+      case 'cancelled': return 'text-red-600 bg-red-500/10 border-red-500/30';
+      default: return 'text-slate-600 bg-slate-500/10 border-slate-500/30';
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'completed': return 'Terminée';
+      case 'in_progress': return 'En cours';
+      case 'pending': return 'En attente';
+      case 'cancelled': return 'Annulée';
+      default: return status;
+    }
+  };
+
+  const handleStartMission = async (missionId: string) => {
+    try {
+      const { error } = await supabase
+        .from('missions')
+        .update({ status: 'in_progress' })
+        .eq('id', missionId);
+
+      if (error) throw error;
+      await loadMissions();
+    } catch (error) {
+      console.error('Error starting mission:', error);
+      alert('Erreur lors du démarrage de la mission');
+    }
+  };
+
+  const handleCompleteMission = async (missionId: string) => {
+    try {
+      const { error } = await supabase
+        .from('missions')
+        .update({ status: 'completed' })
+        .eq('id', missionId);
+
+      if (error) throw error;
+      await loadMissions();
+    } catch (error) {
+      console.error('Error completing mission:', error);
+      alert('Erreur lors de la finalisation de la mission');
+    }
+  };
+
+  const handleDeleteMission = async (missionId: string) => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cette mission ?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('missions')
+        .delete()
+        .eq('id', missionId);
+
+      if (error) throw error;
+      await loadMissions();
+    } catch (error) {
+      console.error('Error deleting mission:', error);
+      alert('Erreur lors de la suppression de la mission');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -202,6 +290,17 @@ export default function TeamMissions() {
 
       <div className="flex gap-2 border-b border-slate-200">
         <button
+          onClick={() => setActiveTab('missions')}
+          className={`px-6 py-3 font-semibold transition-all ${
+            activeTab === 'missions'
+              ? 'text-teal-600 border-b-2 border-teal-600'
+              : 'text-slate-600 hover:text-teal-600'
+          }`}
+        >
+          <Truck className="w-5 h-5 inline mr-2" />
+          Missions ({missions.length})
+        </button>
+        <button
           onClick={() => setActiveTab('team')}
           className={`px-6 py-3 font-semibold transition-all ${
             activeTab === 'team'
@@ -224,6 +323,185 @@ export default function TeamMissions() {
           Assignations ({assignments.length})
         </button>
       </div>
+
+      {activeTab === 'missions' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl shadow-blue-500/20 rounded-2xl p-6 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-slate-500/10 backdrop-blur rounded-xl">
+                  <Package className="w-6 h-6 text-slate-700" />
+                </div>
+                <span className="text-3xl font-black text-slate-800">{missionStats.total}</span>
+              </div>
+              <p className="text-sm font-bold text-slate-600">Total des missions</p>
+            </div>
+
+            <div className="backdrop-blur-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-white/40 shadow-xl shadow-amber-300/50 rounded-2xl p-6 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-amber-500/20 backdrop-blur rounded-xl">
+                  <Calendar className="w-6 h-6 text-amber-700" />
+                </div>
+                <span className="text-3xl font-black text-amber-700">{missionStats.pending}</span>
+              </div>
+              <p className="text-sm font-bold text-amber-800">En attente</p>
+            </div>
+
+            <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-white/40 shadow-xl shadow-blue-300/50 rounded-2xl p-6 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-blue-500/20 backdrop-blur rounded-xl">
+                  <TrendingUp className="w-6 h-6 text-blue-700" />
+                </div>
+                <span className="text-3xl font-black text-blue-700">{missionStats.in_progress}</span>
+              </div>
+              <p className="text-sm font-bold text-blue-800">En cours</p>
+            </div>
+
+            <div className="backdrop-blur-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 border border-white/40 shadow-xl shadow-green-300/50 rounded-2xl p-6 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-3 bg-green-500/20 backdrop-blur rounded-xl">
+                  <Truck className="w-6 h-6 text-green-700" />
+                </div>
+                <span className="text-3xl font-black text-green-700">{missionStats.completed}</span>
+              </div>
+              <p className="text-sm font-bold text-green-800">Terminées</p>
+            </div>
+          </div>
+
+          <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
+            <div className="flex flex-col md:flex-row gap-4 mb-6">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Rechercher une mission..."
+                  value={searchMission}
+                  onChange={(e) => setSearchMission(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="all">Tous les statuts</option>
+                <option value="pending">En attente</option>
+                <option value="in_progress">En cours</option>
+                <option value="completed">Terminées</option>
+                <option value="cancelled">Annulées</option>
+              </select>
+            </div>
+
+            <div className="space-y-4">
+              {filteredMissions.map((mission) => (
+                <div
+                  key={mission.id}
+                  className="border border-slate-200 rounded-xl p-6 hover:shadow-lg transition-all"
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-bold text-lg text-slate-900">{mission.reference}</h3>
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold border ${getStatusColor(mission.status)}`}>
+                          {getStatusLabel(mission.status)}
+                        </span>
+                      </div>
+                      <p className="text-slate-700 font-medium">
+                        {mission.vehicle_brand} {mission.vehicle_model}
+                        {mission.vehicle_plate && <span className="text-slate-500"> • {mission.vehicle_plate}</span>}
+                      </p>
+                      <div className="flex items-center gap-4 mt-3 text-sm text-slate-600">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-4 h-4 text-green-500" />
+                          {mission.pickup_address}
+                        </span>
+                        <span>→</span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-4 h-4 text-red-500" />
+                          {mission.delivery_address}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-4 mt-2 text-sm text-slate-600">
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-4 h-4" />
+                          {new Date(mission.pickup_date).toLocaleDateString('fr-FR')}
+                        </span>
+                        {mission.price > 0 && (
+                          <span className="font-semibold text-teal-600">
+                            {mission.price.toFixed(2)}€
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-200">
+                    <Link
+                      to={`/missions/${mission.id}`}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition text-sm font-semibold"
+                    >
+                      <Eye className="w-4 h-4" />
+                      Voir
+                    </Link>
+
+                    {mission.status === 'pending' && (
+                      <>
+                        <button
+                          onClick={() => handleStartMission(mission.id)}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:shadow-lg transition text-sm font-semibold"
+                        >
+                          <Play className="w-4 h-4" />
+                          Démarrer
+                        </button>
+                        <button
+                          onClick={() => {
+                            setSelectedMission(mission);
+                            setShowAssignModal(true);
+                          }}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-lg hover:shadow-lg transition text-sm font-semibold"
+                        >
+                          <UserPlus className="w-4 h-4" />
+                          Assigner
+                        </button>
+                      </>
+                    )}
+
+                    {mission.status === 'in_progress' && (
+                      <button
+                        onClick={() => handleCompleteMission(mission.id)}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:shadow-lg transition text-sm font-semibold"
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        Terminer
+                      </button>
+                    )}
+
+                    {mission.status !== 'completed' && (
+                      <>
+                        <Link
+                          to={`/missions/${mission.id}`}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition text-sm font-semibold"
+                        >
+                          <Edit className="w-4 h-4" />
+                          Modifier
+                        </Link>
+                        <button
+                          onClick={() => handleDeleteMission(mission.id)}
+                          className="inline-flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition text-sm font-semibold"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Supprimer
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {activeTab === 'team' && (
         <div className="space-y-6">

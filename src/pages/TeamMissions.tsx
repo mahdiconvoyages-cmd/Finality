@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus, Truck, Package, TrendingUp, Calendar, Eye, Edit, Trash2, Play, CheckCircle, FileText } from 'lucide-react';
+import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus, Truck, Package, TrendingUp, Calendar, Eye, CreditCard as Edit, Trash2, Play, CheckCircle, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';

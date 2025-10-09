@@ -48,23 +48,22 @@ export default function AddressAutocomplete({
     }
 
     setIsLoading(true);
-    const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN;
-
-    if (!mapboxToken) {
-      console.error('Mapbox token not found');
-      setIsLoading(false);
-      return;
-    }
 
     try {
       const response = await fetch(
-        `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
-          query
-        )}.json?access_token=${mapboxToken}&country=FR&types=address,place&language=fr&limit=5`
+        `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`
       );
 
       const data = await response.json();
-      setSuggestions(data.features || []);
+
+      const formattedSuggestions = data.features?.map((feature: any) => ({
+        place_name: feature.properties.label,
+        text: feature.properties.name,
+        center: feature.geometry.coordinates,
+        properties: feature.properties
+      })) || [];
+
+      setSuggestions(formattedSuggestions);
       setShowSuggestions(true);
     } catch (error) {
       console.error('Error searching address:', error);

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Truck, Users, FileText, TrendingUp, Calendar, AlertCircle, CheckCircle, Clock, DollarSign, MapPin, ArrowUpRight, ArrowDownRight, Activity, Sparkles, Target, Zap } from 'lucide-react';
+import { Truck, Users, FileText, TrendingUp, Calendar, AlertCircle, CheckCircle, Clock, DollarSign, MapPin, ArrowUpRight, ArrowDownRight, Activity, Sparkles, Target, Zap, CloudRain } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { getCurrentWeather, WeatherData } from '../services/weather';
 
 interface DashboardStats {
   totalMissions: number;
@@ -52,10 +53,24 @@ export default function Dashboard() {
   const [recentMissions, setRecentMissions] = useState<RecentMission[]>([]);
   const [monthlyData, setMonthlyData] = useState<MonthlyData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
     loadDashboardData();
+    loadWeather();
+
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
   }, [user]);
+
+  const loadWeather = async () => {
+    const weatherData = await getCurrentWeather();
+    setWeather(weatherData);
+  };
 
   const loadDashboardData = async () => {
     if (!user) return;
@@ -193,15 +208,22 @@ export default function Dashboard() {
           borderColor="border-blue-400/30"
           trend={stats.monthlyRevenue > 0 ? '+12%' : ''}
         />
-        <StatCard
-          icon={<Activity className="w-6 h-6" />}
-          label="Taux de réussite"
-          value={`${stats.completionRate.toFixed(0)}%`}
-          color="from-green-500 to-emerald-500"
-          bgColor="from-green-500/20 to-emerald-500/20"
-          borderColor="border-green-400/30"
-          trend="+8%"
-        />
+
+        <div className="backdrop-blur-xl bg-gradient-to-br from-sky-500/20 to-blue-500/20 border border-sky-400/30 shadow-xl rounded-2xl p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
+          <div className="w-14 h-14 bg-gradient-to-br from-sky-500 to-blue-500 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg">
+            <Clock className="w-6 h-6 text-white" />
+          </div>
+          <p className="text-slate-600 text-sm font-semibold mb-2">Heure actuelle</p>
+          <div className="flex flex-col gap-1">
+            <p className="text-3xl font-black text-slate-800 tabular-nums">
+              {currentTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            </p>
+            <p className="text-xs text-slate-600 font-semibold">
+              {currentTime.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+            </p>
+          </div>
+        </div>
+
         <StatCard
           icon={<DollarSign className="w-6 h-6" />}
           label="Revenu ce mois"
@@ -211,15 +233,25 @@ export default function Dashboard() {
           borderColor="border-violet-400/30"
           trend="+15%"
         />
-        <StatCard
-          icon={<TrendingUp className="w-6 h-6" />}
-          label="Prix moyen"
-          value={`${stats.averageMissionPrice.toFixed(0)}€`}
-          color="from-orange-500 to-amber-500"
-          bgColor="from-orange-500/20 to-amber-500/20"
-          borderColor="border-orange-400/30"
-          trend="+5%"
-        />
+
+        <div className="backdrop-blur-xl bg-gradient-to-br from-cyan-500/20 to-teal-500/20 border border-cyan-400/30 shadow-xl rounded-2xl p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
+          <div className="w-14 h-14 bg-gradient-to-br from-cyan-500 to-teal-500 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg">
+            {weather ? (
+              <span className="text-3xl">{weather.icon}</span>
+            ) : (
+              <CloudRain className="w-6 h-6 text-white" />
+            )}
+          </div>
+          <p className="text-slate-600 text-sm font-semibold mb-2">Météo Paris</p>
+          {weather ? (
+            <div className="flex flex-col gap-1">
+              <p className="text-3xl font-black text-slate-800">{weather.temperature}°C</p>
+              <p className="text-xs text-slate-600 font-semibold">{weather.description}</p>
+            </div>
+          ) : (
+            <p className="text-lg text-slate-600">Chargement...</p>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

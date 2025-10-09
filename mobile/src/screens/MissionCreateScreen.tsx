@@ -18,6 +18,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { createMission, uploadVehicleImage } from '../services/missionService';
 import { supabase } from '../config/supabase';
+import AddressAutocomplete from '../components/AddressAutocomplete';
 
 export default function MissionCreateScreen() {
   const navigation = useNavigation();
@@ -34,11 +35,15 @@ export default function MissionCreateScreen() {
     vehicle_vin: '',
     vehicle_image: null as any,
     pickup_address: '',
+    pickup_lat: null as number | null,
+    pickup_lng: null as number | null,
     pickup_date: '',
     pickup_time: '',
     pickup_contact_name: '',
     pickup_contact_phone: '',
     delivery_address: '',
+    delivery_lat: null as number | null,
+    delivery_lng: null as number | null,
     delivery_date: '',
     delivery_time: '',
     delivery_contact_name: '',
@@ -147,8 +152,12 @@ export default function MissionCreateScreen() {
         vehicle_vin: formData.vehicle_vin || undefined,
         vehicle_image_url: vehicleImageUrl || undefined,
         pickup_address: formData.pickup_address,
+        pickup_lat: formData.pickup_lat || undefined,
+        pickup_lng: formData.pickup_lng || undefined,
         pickup_date: pickupDateTime,
         delivery_address: formData.delivery_address,
+        delivery_lat: formData.delivery_lat || undefined,
+        delivery_lng: formData.delivery_lng || undefined,
         delivery_date: deliveryDateTime,
         price: parseFloat(formData.price),
         notes: formData.notes || undefined,
@@ -241,19 +250,20 @@ export default function MissionCreateScreen() {
           <View style={styles.stepContainer}>
             <Text style={styles.stepTitle}>Lieu de départ</Text>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                Adresse <Text style={styles.required}>*</Text>
-              </Text>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                placeholder="Adresse complète"
-                value={formData.pickup_address}
-                onChangeText={(value) => handleChange('pickup_address', value)}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
+            <AddressAutocomplete
+              value={formData.pickup_address}
+              onChange={(address, lat, lng) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  pickup_address: address,
+                  pickup_lat: lat || null,
+                  pickup_lng: lng || null,
+                }));
+              }}
+              label="Adresse"
+              placeholder="Rechercher une adresse..."
+              required
+            />
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
@@ -309,19 +319,20 @@ export default function MissionCreateScreen() {
           <View style={styles.stepContainer}>
             <Text style={styles.stepTitle}>Lieu de livraison</Text>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                Adresse <Text style={styles.required}>*</Text>
-              </Text>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                placeholder="Adresse complète"
-                value={formData.delivery_address}
-                onChangeText={(value) => handleChange('delivery_address', value)}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
+            <AddressAutocomplete
+              value={formData.delivery_address}
+              onChange={(address, lat, lng) => {
+                setFormData((prev) => ({
+                  ...prev,
+                  delivery_address: address,
+                  delivery_lat: lat || null,
+                  delivery_lng: lng || null,
+                }));
+              }}
+              label="Adresse"
+              placeholder="Rechercher une adresse..."
+              required
+            />
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>

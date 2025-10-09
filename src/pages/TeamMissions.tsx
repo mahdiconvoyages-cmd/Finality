@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Users, MapPin, Clock, Euro, Plus, X, Check, ChevronLeft, ChevronRight, Search, Filter, UserPlus } from 'lucide-react';
+import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
@@ -44,26 +44,14 @@ interface Assignment {
   contact?: Contact;
 }
 
-interface CalendarEvent {
-  id: string;
-  title: string;
-  description: string;
-  start_date: string;
-  end_date: string;
-  mission_id: string;
-  contact_id: string;
-  color: string;
-}
 
 export default function TeamMissions() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<'calendar' | 'team' | 'assignments'>('calendar');
+  const [activeTab, setActiveTab] = useState<'team' | 'assignments'>('team');
   const [missions, setMissions] = useState<Mission[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedMission, setSelectedMission] = useState<Mission | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -89,7 +77,6 @@ export default function TeamMissions() {
         loadMissions(),
         loadContacts(),
         loadAssignments(),
-        loadCalendarEvents(),
       ]);
     } catch (error) {
       console.error('Error loading data:', error);
@@ -136,15 +123,6 @@ export default function TeamMissions() {
     setAssignments(data || []);
   };
 
-  const loadCalendarEvents = async () => {
-    const { data, error } = await supabase
-      .from('calendar_events')
-      .select('*')
-      .eq('user_id', user!.id);
-
-    if (error) throw error;
-    setCalendarEvents(data || []);
-  };
 
   const handleAssignMission = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -181,40 +159,6 @@ export default function TeamMissions() {
     }
   };
 
-  const getDaysInMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
-    const startingDayOfWeek = firstDay.getDay();
-
-    return { daysInMonth, startingDayOfWeek };
-  };
-
-  const getEventsForDay = (day: number) => {
-    const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
-    return calendarEvents.filter(event => {
-      const eventDate = new Date(event.start_date);
-      return eventDate.toDateString() === date.toDateString();
-    });
-  };
-
-  const getMissionsForDay = (day: number) => {
-    const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
-    return missions.filter(mission => {
-      const missionDate = new Date(mission.pickup_date);
-      return missionDate.toDateString() === date.toDateString();
-    });
-  };
-
-  const previousMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1));
-  };
-
-  const nextMonth = () => {
-    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
-  };
 
   const filteredContacts = contacts.filter(contact => {
     const matchesSearch = contact.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -238,10 +182,6 @@ export default function TeamMissions() {
     );
   }
 
-  const { daysInMonth, startingDayOfWeek } = getDaysInMonth(currentDate);
-  const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-  const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -261,17 +201,6 @@ export default function TeamMissions() {
       </div>
 
       <div className="flex gap-2 border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab('calendar')}
-          className={`px-6 py-3 font-semibold transition-all ${
-            activeTab === 'calendar'
-              ? 'text-teal-600 border-b-2 border-teal-600'
-              : 'text-slate-600 hover:text-teal-600'
-          }`}
-        >
-          <Calendar className="w-5 h-5 inline mr-2" />
-          Calendrier
-        </button>
         <button
           onClick={() => setActiveTab('team')}
           className={`px-6 py-3 font-semibold transition-all ${
@@ -295,76 +224,6 @@ export default function TeamMissions() {
           Assignations ({assignments.length})
         </button>
       </div>
-
-      {activeTab === 'calendar' && (
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <div className="flex items-center justify-between mb-6">
-            <button
-              onClick={previousMonth}
-              className="p-2 hover:bg-slate-100 rounded-lg transition"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-            <h2 className="text-2xl font-bold">
-              {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
-            </h2>
-            <button
-              onClick={nextMonth}
-              className="p-2 hover:bg-slate-100 rounded-lg transition"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 gap-2">
-            {dayNames.map(day => (
-              <div key={day} className="text-center font-bold text-slate-600 py-2">
-                {day}
-              </div>
-            ))}
-
-            {Array.from({ length: startingDayOfWeek }).map((_, i) => (
-              <div key={`empty-${i}`} className="aspect-square"></div>
-            ))}
-
-            {Array.from({ length: daysInMonth }).map((_, i) => {
-              const day = i + 1;
-              const dayMissions = getMissionsForDay(day);
-              const dayEvents = getEventsForDay(day);
-              const isToday = new Date().toDateString() === new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toDateString();
-
-              return (
-                <div
-                  key={day}
-                  className={`aspect-square border rounded-lg p-2 hover:border-teal-500 transition ${
-                    isToday ? 'bg-teal-50 border-teal-500' : 'bg-white'
-                  }`}
-                >
-                  <div className={`text-sm font-semibold mb-1 ${isToday ? 'text-teal-600' : 'text-slate-700'}`}>
-                    {day}
-                  </div>
-                  <div className="space-y-1">
-                    {dayMissions.slice(0, 2).map(mission => (
-                      <div
-                        key={mission.id}
-                        className="text-xs bg-teal-500 text-white px-1 py-0.5 rounded truncate cursor-pointer hover:bg-teal-600"
-                        title={`${mission.reference} - ${mission.vehicle_brand} ${mission.vehicle_model}`}
-                      >
-                        {mission.reference}
-                      </div>
-                    ))}
-                    {dayMissions.length > 2 && (
-                      <div className="text-xs text-slate-500">
-                        +{dayMissions.length - 2} plus
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {activeTab === 'team' && (
         <div className="space-y-6">

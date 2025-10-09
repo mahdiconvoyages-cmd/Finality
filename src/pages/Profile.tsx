@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { UserCircle, Mail, Save, Camera, Star, Award, MapPin, Phone, Building, Calendar, Shield, TrendingUp, Clock, CheckCircle2 } from 'lucide-react';
+import { UserCircle, Mail, Save, Camera, Star, Award, MapPin, Phone, Building, Calendar, Shield, TrendingUp, Clock, CheckCircle2, Crown } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import { useSubscription } from '../hooks/useSubscription';
 
 interface ProfileData {
   first_name: string;
@@ -29,6 +30,7 @@ interface UserStats {
 
 export default function Profile() {
   const { user } = useAuth();
+  const subscription = useSubscription();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
@@ -219,14 +221,24 @@ export default function Profile() {
               <div className="w-full space-y-3">
                 <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-4">
                   <div className="flex items-center gap-3 mb-2">
-                    <Star className="w-5 h-5 text-yellow-300" />
-                    <p className="text-sm font-semibold">Note moyenne</p>
+                    <Crown className="w-5 h-5 text-yellow-300" />
+                    <p className="text-sm font-semibold">Plan d'abonnement</p>
                   </div>
-                  <p className="text-3xl font-bold">
-                    {profile.rating_average.toFixed(1)}
-                    <span className="text-lg text-white/60"> /5</span>
-                  </p>
-                  <p className="text-xs text-white/60 mt-1">{profile.rating_count} avis</p>
+                  {subscription.loading ? (
+                    <p className="text-lg font-bold text-white/60">Chargement...</p>
+                  ) : subscription.hasActiveSubscription ? (
+                    <>
+                      <p className="text-2xl font-bold">Premium</p>
+                      <p className="text-xs text-white/60 mt-1">
+                        {subscription.daysRemaining} jours restants
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-bold">Gratuit</p>
+                      <p className="text-xs text-white/60 mt-1">Aucun abonnement actif</p>
+                    </>
+                  )}
                 </div>
 
                 <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl p-4">

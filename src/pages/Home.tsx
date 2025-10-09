@@ -1,5 +1,14 @@
 import { Truck, Camera, FileText, Store, Users, TrendingUp, Star, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import ImageCarousel from '../components/ImageCarousel';
+
+import blablacarImg from '../assets/blablacar.png';
+import gemini1Img from '../assets/Gemini_Generated_Image_1hbhq11hbhq11hbh (1).png';
+import gemini3Img from '../assets/Gemini_Generated_Image_3gjvh23gjvh23gjv.png';
+import chatgptImg from '../assets/ChatGPT Image 10 oct. 2025, 00_07_41.png';
+import geminiMImg from '../assets/Gemini_Generated_Image_m3h3srm3h3srm3h3.png';
+
+const carouselImages = [blablacarImg, gemini1Img, gemini3Img, chatgptImg, geminiMImg];
 
 export default function Home() {
   return (
@@ -31,30 +40,39 @@ export default function Home() {
         </div>
       </nav>
 
-      <section className="container mx-auto px-6 py-20 text-center">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
-            Gérez vos missions de convoyage{' '}
-            <span className="bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">
-              en toute simplicité
-            </span>
-          </h2>
-          <p className="text-xl text-slate-300 mb-8">
-            xCrackz est la plateforme SaaS complète pour organiser, suivre et facturer vos missions de convoyage automobile.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Link
-              to="/register"
-              className="bg-gradient-to-r from-teal-500 to-cyan-500 px-8 py-4 rounded-lg text-white font-bold text-lg hover:shadow-xl hover:shadow-teal-500/50 transition-all hover:-translate-y-0.5"
-            >
-              Commencer gratuitement
-            </Link>
-            <a
-              href="#features"
-              className="bg-white/5 backdrop-blur-sm border border-white/10 px-8 py-4 rounded-lg text-white font-bold text-lg hover:bg-white/10 transition"
-            >
-              Voir les fonctionnalités
-            </a>
+      <section className="container mx-auto px-6 py-12">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="text-left">
+              <h2 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
+                Gérez vos missions de convoyage{' '}
+                <span className="bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">
+                  en toute simplicité
+                </span>
+              </h2>
+              <p className="text-xl text-slate-300 mb-8">
+                xCrackz est la plateforme SaaS complète pour organiser, suivre et facturer vos missions de convoyage automobile.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Link
+                  to="/register"
+                  className="bg-gradient-to-r from-teal-500 to-cyan-500 px-8 py-4 rounded-lg text-white font-bold text-lg hover:shadow-xl hover:shadow-teal-500/50 transition-all hover:-translate-y-0.5 text-center"
+                >
+                  Commencer gratuitement
+                </Link>
+                <a
+                  href="#features"
+                  className="bg-white/5 backdrop-blur-sm border border-white/10 px-8 py-4 rounded-lg text-white font-bold text-lg hover:bg-white/10 transition text-center"
+                >
+                  Voir les fonctionnalités
+                </a>
+              </div>
+            </div>
+
+            <div className="relative h-[500px] w-full">
+              <div className="absolute inset-0 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 blur-3xl rounded-full"></div>
+              <ImageCarousel images={carouselImages} interval={3500} />
+            </div>
           </div>
         </div>
       </section>

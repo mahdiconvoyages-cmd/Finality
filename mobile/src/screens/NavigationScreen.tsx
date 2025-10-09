@@ -13,15 +13,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import Mapbox from '@rnmapbox/maps';
+import { getMapboxTokenSync } from '../config/mapbox';
 import {
   startTrackingSession,
   pauseTrackingSession,
   resumeTrackingSession,
   completeTrackingSession,
-  getLatestLocation,
   type GPSTrackingSession,
 } from '../services/gpsTrackingService';
+
+Mapbox.setAccessToken(getMapboxTokenSync());
 
 interface Props {
   route: {
@@ -49,7 +51,7 @@ export default function NavigationScreen({ route, navigation }: Props) {
   const [distance, setDistance] = useState(0);
   const [eta, setEta] = useState(0);
 
-  const mapRef = useRef<MapView>(null);
+  const cameraRef = useRef<Mapbox.Camera>(null);
   const locationInterval = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -259,13 +261,15 @@ export default function NavigationScreen({ route, navigation }: Props) {
     );
   };
 
-  const centerMap = () => {
-    if (mapRef.current && currentLocation) {
-      mapRef.current.animateToRegion({
-        latitude: currentLocation.coords.latitude,
-        longitude: currentLocation.coords.longitude,
-        latitudeDelta: 0.05,
-        longitudeDelta: 0.05,
+  const centerOnCurrentLocation = () => {
+    if (cameraRef.current && currentLocation) {
+      cameraRef.current.setCamera({
+        centerCoordinate: [
+          currentLocation.coords.longitude,
+          currentLocation.coords.latitude,
+        ],
+        zoomLevel: 15,
+        animationDuration: 500,
       });
     }
   };
@@ -284,48 +288,80 @@ export default function NavigationScreen({ route, navigation }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.mapContainer}>
-        {currentLocation && (
-          <MapView
-            ref={mapRef}
-            style={styles.map}
-            provider={PROVIDER_GOOGLE}
-            initialRegion={{
-              latitude: currentLocation.coords.latitude,
-              longitude: currentLocation.coords.longitude,
-              latitudeDelta: 0.05,
-              longitudeDelta: 0.05,
-            }}
-            showsUserLocation
-            showsMyLocationButton={false}
-            showsTraffic
-          >
-            <Marker
-              coordinate={{
-                latitude: destination.latitude,
-                longitude: destination.longitude,
-              }}
-              title="Destination"
-              description={destination.address}
-              pinColor="#14b8a6"
-            />
+        <Mapbox.MapView
+          style={styles.map}
+          styleURL={Mapbox.StyleURL.Street}
+          logoEnabled={false}
+          attributionEnabled={false}
+        >
+          {currentLocation && (
+            <>
+              <Mapbox.Camera
+                ref={cameraRef}
+                zoomLevel={14}
+                centerCoordinate={[
+                  currentLocation.coords.longitude,
+                  currentLocation.coords.latitude,
+                ]}
+                animationMode="flyTo"
+                animationDuration={1000}
+              />
 
-            <Polyline
-              coordinates={[
-                {
-                  latitude: currentLocation.coords.latitude,
-                  longitude: currentLocation.coords.longitude,
-                },
-                {
-                  latitude: destination.latitude,
-                  longitude: destination.longitude,
-                },
-              ]}
-              strokeColor="#14b8a6"
-              strokeWidth={3}
-              lineDashPattern={[1]}
-            />
-          </MapView>
-        )}
+              <Mapbox.PointAnnotation
+                id="current-location"
+                coordinate={[
+                  currentLocation.coords.longitude,
+                  currentLocation.coords.latitude,
+                ]}
+              >
+                <View style={styles.currentLocationMarker}>
+                  <View style={styles.currentLocationPulse} />
+                  <View style={styles.currentLocationDot} />
+                </View>
+              </Mapbox.PointAnnotation>
+
+              <Mapbox.PointAnnotation
+                id="destination"
+                coordinate={[destination.longitude, destination.latitude]}
+              >
+                <View style={styles.destinationMarker}>
+                  <MaterialCommunityIcons
+                    name="map-marker"
+                    size={40}
+                    color="#14b8a6"
+                  />
+                </View>
+              </Mapbox.PointAnnotation>
+
+              <Mapbox.ShapeSource
+                id="route"
+                shape={{
+                  type: 'Feature',
+                  properties: {},
+                  geometry: {
+                    type: 'LineString',
+                    coordinates: [
+                      [
+                        currentLocation.coords.longitude,
+                        currentLocation.coords.latitude,
+                      ],
+                      [destination.longitude, destination.latitude],
+                    ],
+                  },
+                }}
+              >
+                <Mapbox.LineLayer
+                  id="route-line"
+                  style={{
+                    lineColor: '#14b8a6',
+                    lineWidth: 4,
+                    lineDasharray: [2, 2],
+                  }}
+                />
+              </Mapbox.ShapeSource>
+            </>
+          )}
+        </Mapbox.MapView>
       </View>
 
       <View style={styles.infoCard}>
@@ -361,7 +397,7 @@ export default function NavigationScreen({ route, navigation }: Props) {
       </View>
 
       <View style={styles.actionButtons}>
-        <TouchableOpacity style={styles.centerButton} onPress={centerMap}>
+        <TouchableOpacity style={styles.centerButton} onPress={centerOnCurrentLocation}>
           <Feather name="navigation" size={24} color="#14b8a6" />
         </TouchableOpacity>
 
@@ -418,6 +454,29 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
+  },
+  currentLocationMarker: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  currentLocationPulse: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(20, 184, 166, 0.3)',
+  },
+  currentLocationDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#14b8a6',
+    borderWidth: 3,
+    borderColor: '#fff',
+  },
+  destinationMarker: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   infoCard: {
     position: 'absolute',

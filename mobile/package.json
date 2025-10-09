@@ -52,6 +52,7 @@
     "react-native-document-scanner-plugin": "^2.0.2",
     "react-native-elements": "^3.4.3",
     "react-native-maps": "1.20.1",
+    "@rnmapbox/maps": "^10.1.30",
     "react-native-paper": "^5.10.1",
     "react-native-safe-area-context": "^5.6.1",
     "react-native-screens": "^4.16.0",

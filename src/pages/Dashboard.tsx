@@ -184,7 +184,7 @@ export default function Dashboard() {
     );
   }
 
-  const maxRevenue = Math.max(...monthlyData.map((d) => d.revenue), 1);
+  const maxMissions = Math.max(...monthlyData.map((d) => d.missions), 1);
 
   const pendingMissions = stats.totalMissions - stats.completedMissions - stats.activeMissions - stats.cancelledMissions;
 
@@ -263,14 +263,14 @@ export default function Dashboard() {
                   <TrendingUp className="w-5 h-5 text-white" />
                 </div>
                 <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-                  Évolution Revenue (6 mois)
+                  Évolution des missions (6 mois)
                 </h2>
               </div>
             </div>
 
             <div className="flex items-end justify-between gap-3 h-64 px-4">
               {monthlyData.map((data, index) => {
-                const percentage = maxRevenue > 0 ? (data.revenue / maxRevenue) * 100 : 0;
+                const percentage = maxMissions > 0 ? (data.missions / maxMissions) * 100 : 0;
                 const height = Math.max(percentage, 5);
                 return (
                   <div key={index} className="flex-1 flex flex-col items-center gap-3 group">
@@ -281,8 +281,7 @@ export default function Dashboard() {
                       >
                         <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
                         <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity shadow-xl">
-                          {data.revenue.toLocaleString('fr-FR')}€
-                          <div className="text-[10px] text-cyan-300">{data.missions} missions</div>
+                          {data.missions} mission{data.missions > 1 ? 's' : ''}
                         </div>
                       </div>
                     </div>

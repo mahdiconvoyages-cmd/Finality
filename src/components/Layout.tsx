@@ -69,7 +69,7 @@ export default function Layout({ children }: LayoutProps) {
       <FloatingParticles />
       <aside className={`
         fixed inset-y-0 left-0 z-50
-        w-64 backdrop-blur-2xl bg-gradient-to-b from-slate-900/20 via-slate-800/25 to-slate-900/30 border-r border-teal-400/20 text-white shadow-depth-xl shadow-teal-500/10
+        w-64 backdrop-blur-2xl bg-gradient-to-b from-slate-900/50 via-slate-800/55 to-slate-900/60 border-r border-teal-400/20 text-white shadow-depth-xl shadow-teal-500/10
         transform transition-transform duration-200 ease-in-out
         flex flex-col
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
@@ -181,7 +181,7 @@ export default function Layout({ children }: LayoutProps) {
       )}
 
       <div className="flex-1 flex flex-col min-h-screen lg:ml-64">
-        <header className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/20 via-slate-800/25 to-teal-900/20 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40">
+        <header className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40">
           <div className="flex items-center justify-between">
             <button
               onClick={() => setSidebarOpen(true)}

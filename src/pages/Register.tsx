@@ -10,6 +10,10 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [company, setCompany] = useState('');
+  const [address, setAddress] = useState('');
+  const [userType, setUserType] = useState<'convoyeur' | 'donneur_ordre'>('donneur_ordre');
+  const [isDriver, setIsDriver] = useState(false);
+  const [driverLicenses, setDriverLicenses] = useState<string[]>([]);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -54,10 +58,33 @@ export default function Register() {
               full_name: `${firstName} ${lastName}`,
               phone,
               company,
+              address,
+              user_type: userType,
             },
           ]);
 
         if (profileError) throw profileError;
+
+        if (isDriver) {
+          const { error: contactError } = await supabase
+            .from('contacts')
+            .insert([
+              {
+                user_id: authData.user.id,
+                name: `${firstName} ${lastName}`,
+                email,
+                phone,
+                address,
+                company,
+                is_driver: true,
+                driver_licenses: driverLicenses,
+                availability_status: 'available',
+                category: 'driver',
+              },
+            ]);
+
+          if (contactError) throw contactError;
+        }
       }
 
       navigate('/dashboard');
@@ -142,35 +169,115 @@ export default function Register() {
               />
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Téléphone <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="+33 6 12 34 56 78"
-                />
-              </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Téléphone <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                placeholder="+33 6 12 34 56 78"
+              />
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Entreprise <span className="text-red-400">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  required
-                  className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="Mon Entreprise"
-                />
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Entreprise <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                required
+                className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                placeholder="Mon Entreprise"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Adresse <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                required
+                className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                placeholder="123 Rue de la Paix, 75001 Paris"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Type de compte <span className="text-red-400">*</span>
+              </label>
+              <div className="grid grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setUserType('donneur_ordre')}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    userType === 'donneur_ordre'
+                      ? 'border-teal-500 bg-teal-500/10 text-teal-400'
+                      : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600'
+                  }`}
+                >
+                  <div className="font-semibold mb-1">Donneur d'ordre</div>
+                  <div className="text-xs">Je crée des missions</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserType('convoyeur');
+                    setIsDriver(true);
+                  }}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    userType === 'convoyeur'
+                      ? 'border-teal-500 bg-teal-500/10 text-teal-400'
+                      : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600'
+                  }`}
+                >
+                  <div className="font-semibold mb-1">Convoyeur</div>
+                  <div className="text-xs">J'effectue des missions</div>
+                </button>
               </div>
             </div>
+
+            {userType === 'convoyeur' && (
+              <div className="border-2 border-teal-500/30 bg-teal-500/5 rounded-lg p-4">
+                <label className="block text-sm font-medium text-slate-300 mb-3">
+                  Permis de conduire <span className="text-red-400">*</span>
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {['B', 'C', 'D', 'CE', 'DE', 'C1', 'D1'].map((license) => (
+                    <label
+                      key={license}
+                      className="flex items-center gap-2 cursor-pointer hover:bg-slate-700/30 p-2 rounded transition"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={driverLicenses.includes(license)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setDriverLicenses([...driverLicenses, license]);
+                          } else {
+                            setDriverLicenses(driverLicenses.filter((l) => l !== license));
+                          }
+                        }}
+                        className="w-5 h-5 text-teal-500 bg-slate-800 border-slate-600 rounded focus:ring-teal-500"
+                      />
+                      <span className="text-slate-300 font-semibold">Permis {license}</span>
+                    </label>
+                  ))}
+                </div>
+                {userType === 'convoyeur' && driverLicenses.length === 0 && (
+                  <p className="text-amber-400 text-xs mt-2">Veuillez sélectionner au moins un permis</p>
+                )}
+              </div>
+            )}
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
@@ -206,7 +313,7 @@ export default function Register() {
 
             <button
               type="submit"
-              disabled={loading || googleLoading}
+              disabled={loading || googleLoading || (userType === 'convoyeur' && driverLicenses.length === 0)}
               className="w-full bg-gradient-to-r from-teal-500 to-cyan-500 text-white font-semibold py-3 rounded-lg hover:shadow-lg hover:shadow-teal-500/50 transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               <UserPlus className="w-5 h-5" />

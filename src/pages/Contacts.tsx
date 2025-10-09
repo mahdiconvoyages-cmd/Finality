@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Users, Phone, Mail, Building, Trash2, Edit } from 'lucide-react';
+import { Plus, Search, Users, Phone, Mail, Building, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import AddressAutocomplete from '../components/AddressAutocomplete';
 
 interface Contact {
   id: string;
@@ -27,20 +26,10 @@ export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
-  const [editingContact, setEditingContact] = useState<Contact | null>(null);
 
-  const [formData, setFormData] = useState({
-    type: 'customer',
-    name: '',
-    email: '',
-    phone: '',
-    address: '',
-    company: '',
-    notes: '',
-    is_driver: false,
-    driver_licenses: [] as string[],
-    availability_status: 'offline' as 'available' | 'busy' | 'offline',
-  });
+  const [searchPhone, setSearchPhone] = useState('');
+  const [searchingUser, setSearchingUser] = useState(false);
+  const [userFound, setUserFound] = useState<any>(null);
 
   useEffect(() => {
     loadContacts();
@@ -65,30 +54,88 @@ export default function Contacts() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
+  const handleSearchByPhone = async () => {
+    if (!searchPhone.trim()) return;
+
+    setSearchingUser(true);
+    try {
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('phone', searchPhone.trim())
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (profile) {
+        const { data: existingContact } = await supabase
+          .from('contacts')
+          .select('id')
+          .eq('user_id', user?.id)
+          .eq('email', profile.email)
+          .maybeSingle();
+
+        if (existingContact) {
+          alert('Ce contact est déjà dans votre liste');
+          setSearchingUser(false);
+          return;
+        }
+
+        setUserFound(profile);
+      } else {
+        alert('Aucun utilisateur trouvé avec ce numéro de téléphone');
+        setUserFound(null);
+      }
+    } catch (error) {
+      console.error('Error searching user:', error);
+      alert('Erreur lors de la recherche');
+    } finally {
+      setSearchingUser(false);
+    }
+  };
+
+  const handleAddContact = async () => {
+    if (!user || !userFound) return;
 
     try {
-      if (editingContact) {
-        const { error } = await supabase
-          .from('contacts')
-          .update(formData)
-          .eq('id', editingContact.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('contacts')
-          .insert([{ ...formData, user_id: user.id }]);
-        if (error) throw error;
+      const contactData: any = {
+        user_id: user.id,
+        name: userFound.full_name || `${userFound.first_name} ${userFound.last_name}`,
+        email: userFound.email,
+        phone: userFound.phone,
+        company: userFound.company || '',
+        address: userFound.address || '',
+        category: userFound.user_type === 'convoyeur' ? 'driver' : 'client',
+      };
+
+      const { data: driverContact } = await supabase
+        .from('contacts')
+        .select('*')
+        .eq('email', userFound.email)
+        .eq('is_driver', true)
+        .maybeSingle();
+
+      if (driverContact) {
+        contactData.is_driver = driverContact.is_driver;
+        contactData.driver_licenses = driverContact.driver_licenses;
+        contactData.availability_status = driverContact.availability_status;
+        contactData.rating_average = driverContact.rating_average;
+        contactData.missions_completed = driverContact.missions_completed;
       }
 
+      const { error } = await supabase
+        .from('contacts')
+        .insert([contactData]);
+
+      if (error) throw error;
+
       setShowModal(false);
-      setEditingContact(null);
-      resetForm();
+      setSearchPhone('');
+      setUserFound(null);
       loadContacts();
     } catch (error) {
-      console.error('Error saving contact:', error);
+      console.error('Error adding contact:', error);
+      alert('Erreur lors de l\'ajout du contact');
     }
   };
 
@@ -104,40 +151,9 @@ export default function Contacts() {
     }
   };
 
-  const handleEdit = (contact: Contact) => {
-    setEditingContact(contact);
-    setFormData({
-      type: contact.type,
-      name: contact.name,
-      email: contact.email || '',
-      phone: contact.phone || '',
-      address: contact.address || '',
-      company: contact.company || '',
-      notes: contact.notes || '',
-      is_driver: contact.is_driver || false,
-      driver_licenses: contact.driver_licenses || [],
-      availability_status: contact.availability_status || 'offline',
-    });
-    setShowModal(true);
-  };
-
-  const resetForm = () => {
-    setFormData({
-      type: 'customer',
-      name: '',
-      email: '',
-      phone: '',
-      address: '',
-      company: '',
-      notes: '',
-      is_driver: false,
-      driver_licenses: [],
-      availability_status: 'offline',
-    });
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const resetModal = () => {
+    setSearchPhone('');
+    setUserFound(null);
   };
 
   const filteredContacts = contacts.filter((contact) => {
@@ -182,18 +198,17 @@ export default function Contacts() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm animate-gradient text-shadow mb-2">Contacts</h1>
-          <p className="text-slate-600 text-lg">Gérez vos clients, chauffeurs et fournisseurs</p>
+          <p className="text-slate-600 text-lg">Ajoutez vos contacts par numéro de téléphone</p>
         </div>
         <button
           onClick={() => {
-            setEditingContact(null);
-            resetForm();
+            resetModal();
             setShowModal(true);
           }}
           className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-500 to-cyan-500 px-6 py-3 rounded-lg font-semibold hover:shadow-2xl hover:shadow-slate-400/40 hover:shadow-depth-xl hover:shadow-teal-500/60 transition"
         >
           <Plus className="w-5 h-5" />
-          Nouveau contact
+          Ajouter un contact
         </button>
       </div>
 
@@ -206,13 +221,13 @@ export default function Contacts() {
               placeholder="Rechercher un contact..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg pl-10 pr-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
           >
             <option value="all">Tous les types</option>
             <option value="customer">Clients</option>
@@ -244,18 +259,12 @@ export default function Contacts() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-lg">{contact.name}</h3>
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${getTypeColor(contact.type)}`}>
-                        {getTypeLabel(contact.type)}
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${getTypeColor(contact.category || contact.type)}`}>
+                        {contact.category === 'driver' ? 'Chauffeur' : contact.category === 'client' ? 'Client' : getTypeLabel(contact.type)}
                       </span>
                     </div>
                   </div>
                   <div className="flex gap-1">
-                    <button
-                      onClick={() => handleEdit(contact)}
-                      className="p-2 hover:bg-slate-700 rounded-lg transition"
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
                     <button
                       onClick={() => handleDelete(contact.id)}
                       className="p-2 hover:bg-red-500/20 text-red-400 rounded-lg transition"
@@ -267,13 +276,13 @@ export default function Contacts() {
 
                 <div className="space-y-2 text-sm">
                   {contact.company && (
-                    <div className="flex items-center gap-2 text-slate-300">
+                    <div className="flex items-center gap-2 text-slate-600">
                       <Building className="w-4 h-4 text-slate-400" />
                       <span>{contact.company}</span>
                     </div>
                   )}
                   {contact.email && (
-                    <div className="flex items-center gap-2 text-slate-300">
+                    <div className="flex items-center gap-2 text-slate-600">
                       <Mail className="w-4 h-4 text-slate-400" />
                       <a href={`mailto:${contact.email}`} className="hover:text-teal-600 transition">
                         {contact.email}
@@ -281,7 +290,7 @@ export default function Contacts() {
                     </div>
                   )}
                   {contact.phone && (
-                    <div className="flex items-center gap-2 text-slate-300">
+                    <div className="flex items-center gap-2 text-slate-600">
                       <Phone className="w-4 h-4 text-slate-400" />
                       <a href={`tel:${contact.phone}`} className="hover:text-teal-600 transition">
                         {contact.phone}
@@ -338,167 +347,77 @@ export default function Contacts() {
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-800 rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-2xl font-bold mb-6">
-              {editingContact ? 'Modifier le contact' : 'Nouveau contact'}
-            </h2>
+          <div className="bg-white rounded-xl p-6 w-full max-w-md">
+            <h2 className="text-2xl font-bold mb-6 text-slate-900">Ajouter un contact</h2>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Type *</label>
-                <select
-                  name="type"
-                  value={formData.type}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                >
-                  <option value="customer">Client</option>
-                  <option value="driver">Chauffeur</option>
-                  <option value="supplier">Fournisseur</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Nom *</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                  className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-4">
+            {!userFound ? (
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Téléphone</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Numéro de téléphone
+                  </label>
                   <input
                     type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    value={searchPhone}
+                    onChange={(e) => setSearchPhone(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSearchByPhone()}
+                    placeholder="+33 6 12 34 56 78"
+                    className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   />
+                  <p className="text-xs text-slate-500 mt-1">
+                    Le numéro doit correspondre à un utilisateur inscrit
+                  </p>
+                </div>
+
+                <div className="flex gap-4 pt-4">
+                  <button
+                    onClick={handleSearchByPhone}
+                    disabled={searchingUser || !searchPhone.trim()}
+                    className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-glow-teal font-semibold py-3 rounded-lg hover:shadow-lg transition disabled:opacity-50"
+                  >
+                    {searchingUser ? 'Recherche...' : 'Rechercher'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowModal(false);
+                      resetModal();
+                    }}
+                    className="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition font-semibold"
+                  >
+                    Annuler
+                  </button>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Entreprise</label>
-                <input
-                  type="text"
-                  name="company"
-                  value={formData.company}
-                  onChange={handleChange}
-                  className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
-
-              <div>
-                <AddressAutocomplete
-                  label="Adresse"
-                  value={formData.address}
-                  onChange={(address) => {
-                    setFormData({ ...formData, address });
-                  }}
-                  placeholder="Entrez une adresse..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
-                <textarea
-                  name="notes"
-                  value={formData.notes}
-                  onChange={handleChange}
-                  rows={3}
-                  className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
-
-              <div className="border-t border-slate-600 pt-4">
-                <label className="flex items-center gap-3 mb-4 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.is_driver}
-                    onChange={(e) => setFormData({ ...formData, is_driver: e.target.checked })}
-                    className="w-5 h-5 text-teal-500 bg-slate-700 border-slate-600 rounded focus:ring-teal-500"
-                  />
-                  <span className="text-sm font-medium text-slate-300">Ce contact est un chauffeur</span>
-                </label>
-
-                {formData.is_driver && (
-                  <div className="space-y-4 pl-8 border-l-2 border-teal-500/30">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">Permis de conduire</label>
-                      <div className="grid grid-cols-2 gap-2">
-                        {['B', 'C', 'D', 'CE', 'DE', 'C1', 'D1'].map((license) => (
-                          <label key={license} className="flex items-center gap-2 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={formData.driver_licenses.includes(license)}
-                              onChange={(e) => {
-                                const newLicenses = e.target.checked
-                                  ? [...formData.driver_licenses, license]
-                                  : formData.driver_licenses.filter((l) => l !== license);
-                                setFormData({ ...formData, driver_licenses: newLicenses });
-                              }}
-                              className="w-4 h-4 text-teal-500 bg-slate-700 border-slate-600 rounded focus:ring-teal-500"
-                            />
-                            <span className="text-sm text-slate-300">Permis {license}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-2">Statut de disponibilité</label>
-                      <select
-                        value={formData.availability_status}
-                        onChange={(e) => setFormData({ ...formData, availability_status: e.target.value as any })}
-                        className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                      >
-                        <option value="available">Disponible</option>
-                        <option value="busy">Occupé</option>
-                        <option value="offline">Hors ligne</option>
-                      </select>
-                    </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                  <h3 className="font-semibold text-lg mb-2 text-slate-900">{userFound.full_name || `${userFound.first_name} ${userFound.last_name}`}</h3>
+                  <div className="space-y-1 text-sm text-slate-600">
+                    <p><strong>Email:</strong> {userFound.email}</p>
+                    <p><strong>Téléphone:</strong> {userFound.phone}</p>
+                    {userFound.company && <p><strong>Entreprise:</strong> {userFound.company}</p>}
+                    {userFound.address && <p><strong>Adresse:</strong> {userFound.address}</p>}
+                    <p><strong>Type:</strong> {userFound.user_type === 'convoyeur' ? 'Convoyeur' : 'Donneur d\'ordre'}</p>
                   </div>
-                )}
-              </div>
+                </div>
 
-              <div className="flex gap-4 pt-4">
-                <button
-                  type="submit"
-                  className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-glow-teal font-semibold py-3 rounded-lg hover:shadow-2xl hover:shadow-slate-400/40 hover:shadow-depth-xl hover:shadow-teal-500/60 transition"
-                >
-                  {editingContact ? 'Mettre à jour' : 'Créer'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    setEditingContact(null);
-                    resetForm();
-                  }}
-                  className="px-6 py-3 bg-slate-700 hover:bg-slate-600 rounded-lg transition font-semibold"
-                >
-                  Annuler
-                </button>
+                <div className="flex gap-4">
+                  <button
+                    onClick={handleAddContact}
+                    className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-glow-teal font-semibold py-3 rounded-lg hover:shadow-lg transition"
+                  >
+                    Ajouter
+                  </button>
+                  <button
+                    onClick={() => setUserFound(null)}
+                    className="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition font-semibold"
+                  >
+                    Retour
+                  </button>
+                </div>
               </div>
-            </form>
+            )}
           </div>
         </div>
       )}

@@ -68,15 +68,15 @@ export default function LoginScreen({ navigation }: any) {
           {/* Header avec Logo */}
           <View style={styles.header}>
             <LinearGradient
-              colors={['#3b82f6', '#8b5cf6']}
+              colors={['#3b82f6', '#2563eb']}
               style={styles.logoContainer}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
             >
-              <MaterialCommunityIcons name="car-multiple" size={48} color="white" />
+              <Text style={styles.logoText}>XZ</Text>
             </LinearGradient>
-            <Text style={styles.title}>FleetCheck</Text>
-            <Text style={styles.subtitle}>Gestion de flottes intelligente</Text>
+            <Text style={styles.title}>xCrackz</Text>
+            <Text style={styles.subtitle}>Gestion de convoyage intelligente</Text>
           </View>
 
           {/* Formulaire de Connexion */}
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     width: 100,
     height: 100,
-    borderRadius: 50,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -224,6 +224,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 16,
     elevation: 12,
+  },
+  logoText: {
+    fontSize: 40,
+    fontWeight: '900',
+    color: 'white',
+    letterSpacing: -1,
   },
   title: {
     fontSize: 32,

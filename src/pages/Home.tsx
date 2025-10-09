@@ -6,9 +6,14 @@ export default function Home() {
     <div className="min-h-screen bg-slate-900 text-white">
       <nav className="p-6 border-b border-slate-800">
         <div className="container mx-auto flex justify-between items-center">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">
-            xCrackz
-          </h1>
+          <Link to="/" className="flex items-center gap-3 hover:scale-105 transition-transform group">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg group-hover:shadow-blue-500/50 transition-shadow">
+              <span className="text-white font-black text-lg">XZ</span>
+            </div>
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">
+              xCrackz
+            </h1>
+          </Link>
           <div className="space-x-4">
             <Link
               to="/login"

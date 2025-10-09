@@ -6,14 +6,19 @@ import { Link } from 'react-router-dom';
 
 interface Mission {
   id: string;
-  title: string;
-  pickup_location: string;
-  delivery_location: string;
-  scheduled_date: string;
+  reference: string;
+  pickup_address: string;
+  delivery_address: string;
+  pickup_date: string;
+  delivery_date: string;
   status: string;
-  priority: string;
-  vehicle_type: string;
-  distance: number;
+  vehicle_brand: string;
+  vehicle_model: string;
+  vehicle_plate: string;
+  vehicle_image_url: string;
+  price: number;
+  notes: string;
+  created_at: string;
 }
 
 interface Contact {
@@ -98,7 +103,7 @@ export default function TeamMissions() {
       .from('missions')
       .select('*')
       .eq('user_id', user!.id)
-      .order('scheduled_date', { ascending: true });
+      .order('pickup_date', { ascending: true });
 
     if (error) throw error;
     setMissions(data || []);
@@ -198,7 +203,7 @@ export default function TeamMissions() {
   const getMissionsForDay = (day: number) => {
     const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
     return missions.filter(mission => {
-      const missionDate = new Date(mission.scheduled_date);
+      const missionDate = new Date(mission.pickup_date);
       return missionDate.toDateString() === date.toDateString();
     });
   };
@@ -343,9 +348,9 @@ export default function TeamMissions() {
                       <div
                         key={mission.id}
                         className="text-xs bg-teal-500 text-white px-1 py-0.5 rounded truncate cursor-pointer hover:bg-teal-600"
-                        title={mission.title}
+                        title={`${mission.reference} - ${mission.vehicle_brand} ${mission.vehicle_model}`}
                       >
-                        {mission.title}
+                        {mission.reference}
                       </div>
                     ))}
                     {dayMissions.length > 2 && (
@@ -444,10 +449,22 @@ export default function TeamMissions() {
                     key={mission.id}
                     className="flex items-center justify-between bg-white rounded-xl p-4"
                   >
-                    <div>
-                      <h4 className="font-semibold text-slate-900">{mission.title}</h4>
-                      <p className="text-sm text-slate-600">
-                        {new Date(mission.scheduled_date).toLocaleDateString('fr-FR')}
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-slate-900">{mission.reference}</h4>
+                      <p className="text-sm text-slate-600 mt-1">
+                        {mission.vehicle_brand} {mission.vehicle_model} {mission.vehicle_plate && `• ${mission.vehicle_plate}`}
+                      </p>
+                      <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3" />
+                          {mission.pickup_address}
+                        </span>
+                        <span>
+                          → {mission.delivery_address}
+                        </span>
+                      </div>
+                      <p className="text-sm text-teal-600 font-semibold mt-2">
+                        {new Date(mission.pickup_date).toLocaleDateString('fr-FR')}
                       </p>
                     </div>
                     <button
@@ -477,7 +494,10 @@ export default function TeamMissions() {
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <h4 className="font-semibold text-slate-900">{assignment.mission?.title}</h4>
+                      <h4 className="font-semibold text-slate-900">{assignment.mission?.reference}</h4>
+                      <p className="text-sm text-slate-600 mt-1">
+                        {assignment.mission?.vehicle_brand} {assignment.mission?.vehicle_model}
+                      </p>
                       <div className="flex items-center gap-4 mt-2 text-sm text-slate-600">
                         <span className="flex items-center gap-1">
                           <Users className="w-4 h-4" />
@@ -521,9 +541,16 @@ export default function TeamMissions() {
             </div>
 
             <div className="mb-4 p-4 bg-teal-50 rounded-xl">
-              <h4 className="font-semibold text-slate-900">{selectedMission.title}</h4>
-              <p className="text-sm text-slate-600">
-                {new Date(selectedMission.scheduled_date).toLocaleDateString('fr-FR', {
+              <h4 className="font-semibold text-slate-900">{selectedMission.reference}</h4>
+              <p className="text-sm text-slate-600 mt-1">
+                {selectedMission.vehicle_brand} {selectedMission.vehicle_model} {selectedMission.vehicle_plate && `• ${selectedMission.vehicle_plate}`}
+              </p>
+              <div className="flex items-center gap-2 mt-2 text-sm text-slate-600">
+                <MapPin className="w-4 h-4" />
+                <span>{selectedMission.pickup_address} → {selectedMission.delivery_address}</span>
+              </div>
+              <p className="text-sm text-teal-600 font-semibold mt-2">
+                {new Date(selectedMission.pickup_date).toLocaleDateString('fr-FR', {
                   weekday: 'long',
                   year: 'numeric',
                   month: 'long',

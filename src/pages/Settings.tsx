@@ -4,12 +4,12 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
 interface Profile {
-  full_name: string;
+  first_name: string;
+  last_name: string;
   company_name: string;
   phone: string;
   address: string;
-  siret: string;
-  vat_number: string;
+  company_siret: string;
   subscription_plan: string;
 }
 
@@ -18,12 +18,12 @@ export default function Settings() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [profile, setProfile] = useState<Profile>({
-    full_name: '',
+    first_name: '',
+    last_name: '',
     company_name: '',
     phone: '',
     address: '',
-    siret: '',
-    vat_number: '',
+    company_siret: '',
     subscription_plan: 'free',
   });
 
@@ -44,12 +44,12 @@ export default function Settings() {
       if (error) throw error;
       if (data) {
         setProfile({
-          full_name: data.full_name || '',
+          first_name: data.first_name || '',
+          last_name: data.last_name || '',
           company_name: data.company_name || '',
           phone: data.phone || '',
           address: data.address || '',
-          siret: data.siret || '',
-          vat_number: data.vat_number || '',
+          company_siret: data.company_siret || '',
           subscription_plan: data.subscription_plan || 'free',
         });
       }
@@ -108,14 +108,27 @@ export default function Settings() {
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Nom complet
+                Prénom
               </label>
               <input
                 type="text"
-                name="full_name"
-                value={profile.full_name}
+                name="first_name"
+                value={profile.first_name}
                 onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Nom
+              </label>
+              <input
+                type="text"
+                name="last_name"
+                value={profile.last_name}
+                onChange={handleChange}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
 
@@ -140,7 +153,7 @@ export default function Settings() {
                 name="phone"
                 value={profile.phone}
                 onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
 
@@ -153,7 +166,7 @@ export default function Settings() {
                 name="address"
                 value={profile.address}
                 onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>
@@ -175,7 +188,7 @@ export default function Settings() {
                 name="company_name"
                 value={profile.company_name}
                 onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
 
@@ -185,23 +198,10 @@ export default function Settings() {
               </label>
               <input
                 type="text"
-                name="siret"
-                value={profile.siret}
+                name="company_siret"
+                value={profile.company_siret}
                 onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                Numéro de TVA
-              </label>
-              <input
-                type="text"
-                name="vat_number"
-                value={profile.vat_number}
-                onChange={handleChange}
-                className="w-full bg-slate-50 border border-slate-200 border border-slate-200 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>

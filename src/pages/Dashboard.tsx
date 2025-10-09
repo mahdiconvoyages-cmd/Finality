@@ -487,23 +487,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="backdrop-blur-xl bg-gradient-to-br from-orange-500/10 via-amber-500/10 to-yellow-500/10 border border-orange-400/30 shadow-xl shadow-orange-500/20 rounded-2xl p-6 hover:shadow-2xl hover:shadow-orange-500/30 transition-all duration-300 animate-in slide-in-from-right duration-700" style={{ animationDelay: '100ms' }}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center shadow-lg">
-                <Zap className="w-6 h-6 text-white" />
-              </div>
-              <p className="text-sm font-bold text-slate-700">Revenu total</p>
-            </div>
-            <p className="text-4xl font-black bg-gradient-to-r from-orange-600 via-amber-600 to-yellow-600 bg-clip-text text-transparent mb-4">
-              {stats.totalRevenue.toLocaleString('fr-FR')}€
-            </p>
-            <div className="flex items-center gap-2 text-sm text-orange-700 font-bold bg-white/50 backdrop-blur px-3 py-2 rounded-lg">
-              <ArrowUpRight className="w-4 h-4" />
-              <span>+{stats.monthlyRevenue.toLocaleString('fr-FR')}€ ce mois</span>
-            </div>
-          </div>
-
-          <div className="backdrop-blur-xl bg-gradient-to-br from-pink-500/10 via-rose-500/10 to-red-500/10 border border-pink-400/30 shadow-xl shadow-pink-500/20 rounded-2xl p-6 hover:shadow-2xl hover:shadow-pink-500/30 transition-all duration-300 hover-lift animate-in slide-in-from-right duration-700" style={{ animationDelay: '200ms' }}>
+          <div className="backdrop-blur-xl bg-gradient-to-br from-pink-500/10 via-rose-500/10 to-red-500/10 border border-pink-400/30 shadow-xl shadow-pink-500/20 rounded-2xl p-6 hover:shadow-2xl hover:shadow-pink-500/30 transition-all duration-300 hover-lift animate-in slide-in-from-right duration-700" style={{ animationDelay: '100ms' }}>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 bg-gradient-to-br from-pink-500 to-rose-500 rounded-xl flex items-center justify-center shadow-lg">
                 <Target className="w-5 h-5 text-white" />

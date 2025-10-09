@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, MapPin, Truck, Calendar, FileText, Download, Eye, X } from 'lucide-react';
+import { ArrowLeft, Save, MapPin, Truck, FileText, Download, Eye, X, ChevronRight, ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,6 +13,8 @@ export default function MissionCreate() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [currentStep, setCurrentStep] = useState(1);
+  const totalSteps = 4;
 
   const [formData, setFormData] = useState({
     reference: `MISSION-${Date.now()}`,
@@ -59,6 +61,33 @@ export default function MissionCreate() {
     }));
   };
 
+  const handleNext = () => {
+    if (currentStep < totalSteps) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const canProceedToNextStep = () => {
+    switch (currentStep) {
+      case 1:
+        return formData.vehicle_brand && formData.vehicle_model;
+      case 2:
+        return formData.pickup_address;
+      case 3:
+        return formData.delivery_address;
+      case 4:
+        return true;
+      default:
+        return false;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -72,21 +101,19 @@ export default function MissionCreate() {
         .insert([
           {
             user_id: user.id,
-            title: `${formData.vehicle_brand} ${formData.vehicle_model}`,
             reference: formData.reference,
-            vehicle_type: formData.vehicle_brand,
             vehicle_brand: formData.vehicle_brand,
             vehicle_model: formData.vehicle_model,
             vehicle_plate: formData.vehicle_plate || null,
             vehicle_vin: formData.vehicle_vin || null,
             vehicle_image_url: formData.vehicle_image_url || null,
-            pickup_location: formData.pickup_address,
+            pickup_address: formData.pickup_address,
             pickup_lat: formData.pickup_lat,
             pickup_lng: formData.pickup_lng,
-            scheduled_date: formData.pickup_date || null,
+            pickup_date: formData.pickup_date || null,
             pickup_contact_name: formData.pickup_contact_name || null,
             pickup_contact_phone: formData.pickup_contact_phone || null,
-            delivery_location: formData.delivery_address,
+            delivery_address: formData.delivery_address,
             delivery_lat: formData.delivery_lat,
             delivery_lng: formData.delivery_lng,
             delivery_date: formData.delivery_date || null,
@@ -94,7 +121,6 @@ export default function MissionCreate() {
             delivery_contact_phone: formData.delivery_contact_phone || null,
             notes: formData.notes || null,
             status: 'pending',
-            priority: 'medium',
           },
         ])
         .select()
@@ -297,58 +323,21 @@ export default function MissionCreate() {
     URL.revokeObjectURL(url);
   };
 
-  return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/team"
-            className="p-2 hover:bg-slate-100 rounded-lg transition"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </Link>
-          <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-              Créer une mission
-            </h1>
-            <p className="text-slate-600 text-lg">Remplissez les informations de la mission</p>
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => setShowPreview(true)}
-            className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-all shadow-lg"
-          >
-            <Eye className="w-5 h-5" />
-            Prévisualiser
-          </button>
-          <button
-            type="button"
-            onClick={downloadPDF}
-            className="flex items-center gap-2 px-6 py-3 bg-slate-500 text-white rounded-xl hover:bg-slate-600 transition-all shadow-lg"
-          >
-            <Download className="w-5 h-5" />
-            Télécharger
-          </button>
-        </div>
-      </div>
+  const getStepTitle = () => {
+    switch (currentStep) {
+      case 1: return 'Informations du véhicule';
+      case 2: return 'Point de départ';
+      case 3: return 'Point d\'arrivée';
+      case 4: return 'Détails supplémentaires';
+      default: return '';
+    }
+  };
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl">
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center">
-              <Truck className="w-5 h-5 text-white" />
-            </div>
-            Informations du véhicule
-          </h2>
-          <div className="grid md:grid-cols-2 gap-6">
+  const renderStep = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <div className="space-y-6">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Référence
@@ -364,7 +353,7 @@ export default function MissionCreate() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Marque du véhicule
+                Marque du véhicule *
               </label>
               <input
                 type="text"
@@ -378,7 +367,7 @@ export default function MissionCreate() {
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Modèle du véhicule
+                Modèle du véhicule *
               </label>
               <input
                 type="text"
@@ -403,7 +392,7 @@ export default function MissionCreate() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
-            <div className="md:col-span-2">
+            <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Numéro de série (VIN)
               </label>
@@ -416,7 +405,7 @@ export default function MissionCreate() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
-            <div className="md:col-span-2">
+            <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Photo du véhicule
               </label>
@@ -426,23 +415,24 @@ export default function MissionCreate() {
               />
             </div>
           </div>
-        </div>
+        );
 
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-white" />
-            </div>
-            Point de départ
-          </h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="md:col-span-2">
+      case 2:
+        return (
+          <div className="space-y-6">
+            <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Adresse de départ
+                Adresse de départ *
               </label>
               <AddressAutocomplete
                 value={formData.pickup_address}
-                onSelect={handlePickupAddressSelect}
+                onChange={(address, lat, lng) => {
+                  if (lat && lng) {
+                    handlePickupAddressSelect(address, lat, lng);
+                  } else {
+                    setFormData(prev => ({ ...prev, pickup_address: address }));
+                  }
+                }}
                 placeholder="Rechercher une adresse..."
               />
             </div>
@@ -458,7 +448,6 @@ export default function MissionCreate() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
-            <div></div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Nom du contact de départ
@@ -486,23 +475,24 @@ export default function MissionCreate() {
               />
             </div>
           </div>
-        </div>
+        );
 
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-rose-500 rounded-xl flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-white" />
-            </div>
-            Point d'arrivée
-          </h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="md:col-span-2">
+      case 3:
+        return (
+          <div className="space-y-6">
+            <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Adresse d'arrivée
+                Adresse d'arrivée *
               </label>
               <AddressAutocomplete
                 value={formData.delivery_address}
-                onSelect={handleDeliveryAddressSelect}
+                onChange={(address, lat, lng) => {
+                  if (lat && lng) {
+                    handleDeliveryAddressSelect(address, lat, lng);
+                  } else {
+                    setFormData(prev => ({ ...prev, delivery_address: address }));
+                  }
+                }}
                 placeholder="Rechercher une adresse..."
               />
             </div>
@@ -518,7 +508,6 @@ export default function MissionCreate() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
-            <div></div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Nom du contact d'arrivée
@@ -546,16 +535,11 @@ export default function MissionCreate() {
               />
             </div>
           </div>
-        </div>
+        );
 
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
-              <FileText className="w-5 h-5 text-white" />
-            </div>
-            Détails supplémentaires
-          </h2>
-          <div className="grid md:grid-cols-1 gap-6">
+      case 4:
+        return (
+          <div className="space-y-6">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Notes
@@ -564,40 +548,140 @@ export default function MissionCreate() {
                 name="notes"
                 value={formData.notes}
                 onChange={handleChange}
-                rows={4}
+                rows={6}
                 placeholder="Informations complémentaires..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>
-        </div>
+        );
 
-        <div className="flex gap-4">
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
           <Link
             to="/team"
-            className="flex-1 px-6 py-4 border-2 border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition text-center font-semibold"
+            className="p-2 hover:bg-slate-100 rounded-lg transition"
           >
-            Annuler
+            <ArrowLeft className="w-6 h-6" />
           </Link>
+          <div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+              Créer une mission
+            </h1>
+            <p className="text-slate-600 text-lg">{getStepTitle()}</p>
+          </div>
+        </div>
+        <div className="flex gap-3">
           <button
-            type="submit"
-            disabled={loading}
-            className="flex-1 px-6 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-all shadow-lg"
           >
-            {loading ? (
-              <>
-                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                Création...
-              </>
-            ) : (
-              <>
-                <Save className="w-5 h-5" />
-                Créer la mission
-              </>
-            )}
+            <Eye className="w-5 h-5" />
+            Prévisualiser
+          </button>
+          <button
+            type="button"
+            onClick={downloadPDF}
+            className="flex items-center gap-2 px-6 py-3 bg-slate-500 text-white rounded-xl hover:bg-slate-600 transition-all shadow-lg"
+          >
+            <Download className="w-5 h-5" />
+            Télécharger
           </button>
         </div>
-      </form>
+      </div>
+
+      <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-8 shadow-xl">
+        <div className="mb-8">
+          <div className="relative">
+            <div className="overflow-hidden h-3 bg-slate-200 rounded-full">
+              <div
+                className="h-full bg-gradient-to-r from-teal-500 to-cyan-500 rounded-full transition-all duration-500 ease-out relative"
+                style={{ width: `${(currentStep / totalSteps) * 100}%` }}
+              >
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 animate-bounce">
+                  <Truck className="w-8 h-8 text-teal-600 drop-shadow-lg" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-between mt-4">
+            {[1, 2, 3, 4].map((step) => (
+              <div
+                key={step}
+                className={`text-sm font-semibold transition-colors ${
+                  step <= currentStep ? 'text-teal-600' : 'text-slate-400'
+                }`}
+              >
+                Étape {step}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl mb-6">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div className="min-h-[400px]">
+            {renderStep()}
+          </div>
+
+          <div className="flex gap-4 mt-8">
+            {currentStep > 1 && (
+              <button
+                type="button"
+                onClick={handlePrevious}
+                className="flex-1 px-6 py-4 border-2 border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition font-semibold flex items-center justify-center gap-2"
+              >
+                <ChevronLeft className="w-5 h-5" />
+                Précédent
+              </button>
+            )}
+
+            {currentStep < totalSteps ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={!canProceedToNextStep()}
+                className="flex-1 px-6 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                Suivant
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 px-6 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                    Création...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    Créer la mission
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
 
       {showPreview && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">

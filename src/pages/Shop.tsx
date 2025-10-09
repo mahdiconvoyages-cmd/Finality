@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ShoppingCart, Zap, Crown, Star, Check, CreditCard, Coins, Sparkles } from 'lucide-react';
+import { ShoppingCart, Zap, Crown, Star, Check, CreditCard, Coins, Sparkles, Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { useSubscription } from '../hooks/useSubscription';
 
 interface CreditPackage {
   id: string;
@@ -19,6 +20,7 @@ interface UserCredits {
 
 export default function Shop() {
   const { user } = useAuth();
+  const subscription = useSubscription();
   const [packages, setPackages] = useState<CreditPackage[]>([]);
   const [userCredits, setUserCredits] = useState<UserCredits | null>(null);
   const [loading, setLoading] = useState(true);
@@ -148,11 +150,26 @@ export default function Shop() {
             <div>
               <p className="text-white/90 text-sm uppercase tracking-wide font-semibold">Votre solde</p>
               <p className="text-4xl font-black">{userCredits?.credits_balance || 0} crédits</p>
+              {subscription.hasActiveSubscription && subscription.daysRemaining !== null && (
+                <div className="flex items-center gap-2 mt-2">
+                  <Clock className="w-4 h-4" />
+                  <p className="text-white/80 text-sm">
+                    Expire dans {subscription.daysRemaining} jour{subscription.daysRemaining > 1 ? 's' : ''}
+                  </p>
+                </div>
+              )}
+              {subscription.expiresAt && new Date(subscription.expiresAt) < new Date() && (
+                <div className="flex items-center gap-2 mt-2 bg-red-500/30 px-3 py-1 rounded-lg">
+                  <Clock className="w-4 h-4" />
+                  <p className="text-white text-sm font-semibold">Abonnement expiré</p>
+                </div>
+              )}
             </div>
           </div>
           <div className="text-right">
             <p className="text-white/90 text-sm mb-2">1 crédit = 1 mission créée</p>
-            <p className="text-white/80 text-xs">Achetez des packs pour économiser</p>
+            <p className="text-white/80 text-xs">Abonnement valable 30 jours</p>
+            <p className="text-white/70 text-xs">Crédits non cumulables</p>
           </div>
         </div>
       </div>

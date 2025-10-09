@@ -19,6 +19,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { PDFDocument } from 'pdf-lib';
 import DocumentScanner from 'react-native-document-scanner-plugin';
+import { useSubscription } from '../hooks/useSubscription';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2;
@@ -30,6 +31,7 @@ interface ScannedPage {
 }
 
 export default function ScannerScreen({ navigation }: any) {
+  const subscription = useSubscription();
   const [scannedPages, setScannedPages] = useState<ScannedPage[]>([]);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -241,6 +243,60 @@ export default function ScannerScreen({ navigation }: any) {
       </View>
     </View>
   );
+
+  if (subscription.loading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#14b8a6" />
+          <Text style={styles.loadingText}>Chargement...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!subscription.hasActiveSubscription) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <StatusBar barStyle="light-content" backgroundColor="#0b1220" />
+        <View style={styles.subscriptionRequired}>
+          <View style={styles.subscriptionCard}>
+            <MaterialCommunityIcons name="lock" size={60} color="#f97316" />
+            <Text style={styles.subscriptionTitle}>Abonnement requis</Text>
+            <Text style={styles.subscriptionMessage}>
+              Pour utiliser le scanner professionnel, vous devez disposer d'un abonnement actif.
+            </Text>
+            {subscription.expiresAt && new Date(subscription.expiresAt) < new Date() && (
+              <View style={styles.expiryNotice}>
+                <MaterialCommunityIcons name="clock-alert-outline" size={20} color="#dc2626" />
+                <Text style={styles.expiryText}>Abonnement expiré</Text>
+              </View>
+            )}
+            <TouchableOpacity
+              style={styles.subscriptionButton}
+              onPress={() => navigation.navigate('Shop')}
+            >
+              <LinearGradient
+                colors={['#f97316', '#dc2626'] as any}
+                style={styles.subscriptionGradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <MaterialCommunityIcons name="cart" size={20} color="white" />
+                <Text style={styles.subscriptionButtonText}>Voir les abonnements</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.backButtonText}>Retour</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -562,5 +618,91 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: 'white',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#0b1220',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#94a3b8',
+    fontWeight: '600',
+  },
+  subscriptionRequired: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#0b1220',
+  },
+  subscriptionCard: {
+    backgroundColor: 'rgba(249, 115, 22, 0.1)',
+    borderRadius: 24,
+    padding: 32,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(249, 115, 22, 0.3)',
+    maxWidth: 400,
+    width: '100%',
+  },
+  subscriptionTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#f8fafc',
+    marginTop: 16,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  subscriptionMessage: {
+    fontSize: 16,
+    color: '#cbd5e1',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 20,
+  },
+  expiryNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(220, 38, 38, 0.2)',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  expiryText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#fca5a5',
+  },
+  subscriptionButton: {
+    width: '100%',
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  subscriptionGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+  },
+  subscriptionButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'white',
+  },
+  backButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  backButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#94a3b8',
   },
 });

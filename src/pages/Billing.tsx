@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import ClientSelector from '../components/ClientSelector';
 import { generateInvoiceHTML, downloadPDF, previewPDF } from '../services/pdfGenerator';
+import { useSubscription } from '../hooks/useSubscription';
+import SubscriptionRequired from '../components/SubscriptionRequired';
 
 interface Invoice {
   id: string;
@@ -74,6 +76,7 @@ interface Client {
 
 export default function BillingModern() {
   const { user } = useAuth();
+  const subscription = useSubscription();
   const [activeTab, setActiveTab] = useState<'invoices' | 'quotes'>('invoices');
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -467,12 +470,16 @@ export default function BillingModern() {
     draft: currentList.filter((doc) => doc.status === 'draft').length,
   };
 
-  if (loading) {
+  if (loading || subscription.loading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-teal-500"></div>
       </div>
     );
+  }
+
+  if (!subscription.hasActiveSubscription) {
+    return <SubscriptionRequired feature="la facturation" daysRemaining={subscription.daysRemaining} expiresAt={subscription.expiresAt} />;
   }
 
   return (

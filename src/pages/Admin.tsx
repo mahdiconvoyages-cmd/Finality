@@ -131,13 +131,21 @@ export default function Admin() {
       .from('profiles')
       .select(`
         *,
-        credits:user_credits(balance)
+        credits:user_credits(balance),
+        subscription:subscriptions(status, plan, current_period_end)
       `)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    setAllUsers(data || []);
-    setFilteredUsers(data || []);
+
+    const usersWithData = (data || []).map(user => ({
+      ...user,
+      credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
+      subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
+    }));
+
+    setAllUsers(usersWithData);
+    setFilteredUsers(usersWithData);
   };
 
   const loadRecentTransactions = async () => {

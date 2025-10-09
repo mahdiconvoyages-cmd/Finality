@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   TouchableOpacity,
   StyleSheet,
   Image,
@@ -10,9 +9,10 @@ import {
   TextInput,
   ActivityIndicator,
   Dimensions,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -20,20 +20,26 @@ import {
   startInspection,
   completeInspection,
   uploadInspectionPhoto,
-  getInspectionPhotos,
-  addDamage,
   type VehicleInspection,
   type InspectionPhoto,
 } from '../services/inspectionService';
+import { startGPSTracking, stopGPSTracking } from '../services/gpsTrackingService';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
+
+interface PhotoStep {
+  type: InspectionPhoto['photo_type'];
+  label: string;
+  instruction: string;
+  photo: InspectionPhoto | null;
+}
 
 interface Props {
   route: {
     params: {
       missionId: string;
       inspectionType: 'departure' | 'arrival';
-      onComplete: (inspectionId: string) => void;
+      onComplete?: (inspectionId: string) => void;
     };
   };
   navigation: any;
@@ -43,23 +49,54 @@ export default function InspectionScreen({ route, navigation }: Props) {
   const { missionId, inspectionType, onComplete } = route.params;
 
   const [inspection, setInspection] = useState<VehicleInspection | null>(null);
-  const [photos, setPhotos] = useState<InspectionPhoto[]>([]);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [showDetailsForm, setShowDetailsForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const [fuelLevel, setFuelLevel] = useState('50');
+  const [fuelLevel, setFuelLevel] = useState(50);
   const [mileage, setMileage] = useState('');
   const [condition, setCondition] = useState('good');
   const [notes, setNotes] = useState('');
 
-  const photoTypes: Array<{ type: InspectionPhoto['photo_type']; label: string; icon: string }> = [
-    { type: 'front', label: 'Avant', icon: 'car-side' },
-    { type: 'back', label: 'Arrière', icon: 'car-side' },
-    { type: 'left_side', label: 'Côté gauche', icon: 'car-side' },
-    { type: 'right_side', label: 'Côté droit', icon: 'car-side' },
-    { type: 'interior', label: 'Intérieur', icon: 'car-seat' },
-    { type: 'dashboard', label: 'Tableau de bord', icon: 'speedometer' },
-  ];
+  const [photoSteps, setPhotoSteps] = useState<PhotoStep[]>([
+    {
+      type: 'front',
+      label: 'Vue avant',
+      instruction: 'Positionnez le véhicule de face, centré dans le cadre',
+      photo: null,
+    },
+    {
+      type: 'back',
+      label: 'Vue arrière',
+      instruction: 'Positionnez le véhicule de dos, centré dans le cadre',
+      photo: null,
+    },
+    {
+      type: 'left_side',
+      label: 'Côté gauche',
+      instruction: 'Photographiez le côté gauche du véhicule en entier',
+      photo: null,
+    },
+    {
+      type: 'right_side',
+      label: 'Côté droit',
+      instruction: 'Photographiez le côté droit du véhicule en entier',
+      photo: null,
+    },
+    {
+      type: 'interior',
+      label: 'Intérieur',
+      instruction: "Photographiez l'habitacle et les sièges",
+      photo: null,
+    },
+    {
+      type: 'dashboard',
+      label: 'Tableau de bord',
+      instruction: 'Photographiez le compteur et le kilométrage clairement visible',
+      photo: null,
+    },
+  ]);
 
   useEffect(() => {
     initInspection();
@@ -85,24 +122,24 @@ export default function InspectionScreen({ route, navigation }: Props) {
       if (newInspection) {
         setInspection(newInspection);
       } else {
-        Alert.alert('Erreur', 'Impossible de démarrer l\'inspection');
+        Alert.alert('Erreur', "Impossible de démarrer l'inspection");
         navigation.goBack();
       }
     } catch (error) {
       console.error('Init error:', error);
-      Alert.alert('Erreur', 'Erreur lors de l\'initialisation');
+      Alert.alert('Erreur', "Erreur lors de l'initialisation");
       navigation.goBack();
     } finally {
       setLoading(false);
     }
   };
 
-  const handleTakePhoto = async (photoType: InspectionPhoto['photo_type']) => {
+  const handleTakePhoto = async () => {
     if (!inspection) return;
 
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission requise', 'L\'accès à la caméra est nécessaire');
+      Alert.alert('Permission requise', "L'accès à la caméra est nécessaire");
       return;
     }
 
@@ -119,7 +156,7 @@ export default function InspectionScreen({ route, navigation }: Props) {
         const photo = await uploadInspectionPhoto(
           inspection.id,
           result.assets[0].uri,
-          photoType,
+          photoSteps[currentStep].type,
           undefined,
           {
             latitude: location.coords.latitude,
@@ -128,106 +165,247 @@ export default function InspectionScreen({ route, navigation }: Props) {
         );
 
         if (photo) {
-          setPhotos([...photos, photo]);
-          Alert.alert('Succès', 'Photo ajoutée');
+          const newSteps = [...photoSteps];
+          newSteps[currentStep] = {
+            ...newSteps[currentStep],
+            photo,
+          };
+          setPhotoSteps(newSteps);
         } else {
-          Alert.alert('Erreur', 'Échec de l\'upload');
+          Alert.alert('Erreur', "Échec de l'upload");
         }
       } catch (error) {
         console.error('Upload error:', error);
-        Alert.alert('Erreur', 'Erreur lors de l\'upload');
+        Alert.alert('Erreur', "Erreur lors de l'upload");
       } finally {
         setUploading(false);
       }
     }
   };
 
-  const handleAddDamage = () => {
-    if (!inspection) return;
+  const handleRetakePhoto = () => {
+    const newSteps = [...photoSteps];
+    newSteps[currentStep] = {
+      ...newSteps[currentStep],
+      photo: null,
+    };
+    setPhotoSteps(newSteps);
+  };
 
-    Alert.prompt(
-      'Ajouter un dommage',
-      'Décrivez le dommage',
-      async (description) => {
-        if (description) {
-          const success = await addDamage(inspection.id, {
-            type: 'scratch',
-            description,
-            severity: 'minor',
-            location: 'body',
-          });
+  const handleNextStep = () => {
+    if (currentStep < photoSteps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      setShowDetailsForm(true);
+    }
+  };
 
-          if (success) {
-            Alert.alert('Succès', 'Dommage ajouté');
-          }
-        }
-      }
-    );
+  const handlePreviousStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
   };
 
   const handleComplete = async () => {
     if (!inspection) return;
 
-    if (photos.length < 4) {
-      Alert.alert(
-        'Photos manquantes',
-        'Veuillez prendre au moins 4 photos (avant, arrière, côtés)'
-      );
+    const photosNotTaken = photoSteps.filter((p) => !p.photo).length;
+    if (photosNotTaken > 0) {
+      Alert.alert('Photos manquantes', `Il reste ${photosNotTaken} photo(s) à prendre`);
       return;
     }
 
-    Alert.alert(
-      'Terminer l\'inspection',
-      'Voulez-vous terminer cette inspection ?',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Terminer',
-          onPress: async () => {
-            setLoading(true);
-            try {
-              const success = await completeInspection(inspection.id, {
-                overall_condition: condition,
-                fuel_level: parseInt(fuelLevel) || 50,
-                mileage_km: parseInt(mileage) || 0,
-                notes,
-              });
+    Alert.alert('Terminer l\'inspection', 'Voulez-vous terminer cette inspection ?', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Terminer',
+        onPress: async () => {
+          setLoading(true);
+          try {
+            const success = await completeInspection(inspection.id, {
+              overall_condition: condition,
+              fuel_level: fuelLevel,
+              mileage_km: parseInt(mileage) || 0,
+              notes,
+            });
 
-              if (success) {
-                Alert.alert('Succès', 'Inspection terminée', [
-                  {
-                    text: 'OK',
-                    onPress: () => {
-                      onComplete(inspection.id);
-                      navigation.goBack();
-                    },
-                  },
-                ]);
-              } else {
-                Alert.alert('Erreur', 'Échec de la finalisation');
+            if (success) {
+              if (inspectionType === 'departure') {
+                await startGPSTracking(missionId);
+              } else if (inspectionType === 'arrival') {
+                await stopGPSTracking(missionId);
               }
-            } catch (error) {
-              console.error('Complete error:', error);
-              Alert.alert('Erreur', 'Erreur lors de la finalisation');
-            } finally {
-              setLoading(false);
+
+              Alert.alert('Succès', 'Inspection terminée', [
+                {
+                  text: 'OK',
+                  onPress: () => {
+                    if (onComplete) {
+                      onComplete(inspection.id);
+                    }
+                    navigation.goBack();
+                  },
+                },
+              ]);
+            } else {
+              Alert.alert('Erreur', 'Échec de la finalisation');
             }
-          },
+          } catch (error) {
+            console.error('Complete error:', error);
+            Alert.alert('Erreur', 'Erreur lors de la finalisation');
+          } finally {
+            setLoading(false);
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
-  const getPhotoCountForType = (type: InspectionPhoto['photo_type']) => {
-    return photos.filter((p) => p.photo_type === type).length;
+  const getCompletedPhotosCount = () => {
+    return photoSteps.filter((p) => p.photo !== null).length;
   };
 
-  if (loading) {
+  const currentPhoto = photoSteps[currentStep];
+
+  if (loading && !inspection) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#14b8a6" />
-          <Text style={styles.loadingText}>Chargement...</Text>
+          <Text style={styles.loadingText}>Initialisation...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (showDetailsForm) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <LinearGradient colors={['#14b8a6', '#0d9488']} style={styles.header}>
+          <TouchableOpacity
+            onPress={() => setShowDetailsForm(false)}
+            style={styles.backButton}
+          >
+            <Feather name="arrow-left" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Détails du véhicule</Text>
+          <View style={{ width: 40 }} />
+        </LinearGradient>
+
+        <ScrollView style={styles.content}>
+          <View style={styles.formSection}>
+            <Text style={styles.sectionTitle}>Informations complémentaires</Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Niveau de carburant (%)</Text>
+              <View style={styles.sliderContainer}>
+                <Text style={styles.sliderValue}>{fuelLevel}%</Text>
+              </View>
+              <View style={styles.sliderButtons}>
+                {[0, 25, 50, 75, 100].map((value) => (
+                  <TouchableOpacity
+                    key={value}
+                    style={[
+                      styles.sliderButton,
+                      fuelLevel === value && styles.sliderButtonActive,
+                    ]}
+                    onPress={() => setFuelLevel(value)}
+                  >
+                    <Text
+                      style={[
+                        styles.sliderButtonText,
+                        fuelLevel === value && styles.sliderButtonTextActive,
+                      ]}
+                    >
+                      {value}%
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Kilométrage</Text>
+              <TextInput
+                style={styles.input}
+                value={mileage}
+                onChangeText={setMileage}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor="#64748b"
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>État général</Text>
+              <View style={styles.conditionButtons}>
+                {[
+                  { value: 'excellent', label: 'Excellent', color: '#10b981' },
+                  { value: 'good', label: 'Bon', color: '#14b8a6' },
+                  { value: 'fair', label: 'Moyen', color: '#f59e0b' },
+                  { value: 'poor', label: 'Mauvais', color: '#ef4444' },
+                ].map((item) => (
+                  <TouchableOpacity
+                    key={item.value}
+                    style={[
+                      styles.conditionButton,
+                      condition === item.value && {
+                        backgroundColor: item.color + '20',
+                        borderColor: item.color,
+                      },
+                    ]}
+                    onPress={() => setCondition(item.value)}
+                  >
+                    <Text
+                      style={[
+                        styles.conditionButtonText,
+                        condition === item.value && { color: item.color },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Notes</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                numberOfLines={4}
+                placeholder="Observations particulières..."
+                placeholderTextColor="#64748b"
+              />
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={styles.completeButton}
+            onPress={handleComplete}
+            disabled={loading}
+          >
+            <LinearGradient
+              colors={['#14b8a6', '#0d9488']}
+              style={styles.gradientButton}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <Feather name="check-circle" size={20} color="#fff" />
+                  <Text style={styles.completeButtonText}>Terminer l'inspection</Text>
+                </>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
@@ -235,159 +413,126 @@ export default function InspectionScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <LinearGradient colors={['#0f172a', '#1e293b']} style={styles.header}>
+      <LinearGradient colors={['#14b8a6', '#0d9488']} style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#fff" />
+          <Feather name="x" size={24} color="#fff" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          Inspection {inspectionType === 'departure' ? 'Départ' : 'Arrivée'}
-        </Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerSubtitle}>
+            Photo {currentStep + 1} sur {photoSteps.length}
+          </Text>
+          <Text style={styles.headerProgress}>
+            {getCompletedPhotosCount()}/{photoSteps.length} terminées
+          </Text>
+        </View>
         <View style={{ width: 40 }} />
       </LinearGradient>
 
-      <ScrollView style={styles.content}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Photos du véhicule</Text>
-          <Text style={styles.sectionSubtitle}>
-            Prenez des photos de tous les côtés du véhicule
-          </Text>
+      <View style={styles.progressBar}>
+        <View
+          style={[
+            styles.progressFill,
+            {
+              width: `${(getCompletedPhotosCount() / photoSteps.length) * 100}%`,
+            },
+          ]}
+        />
+      </View>
 
-          <View style={styles.photoGrid}>
-            {photoTypes.map((item) => {
-              const count = getPhotoCountForType(item.type);
-              return (
-                <TouchableOpacity
-                  key={item.type}
-                  style={styles.photoCard}
-                  onPress={() => handleTakePhoto(item.type)}
-                  disabled={uploading}
+      <View style={styles.content}>
+        <View style={styles.instructionContainer}>
+          <Text style={styles.photoTitle}>{currentPhoto.label}</Text>
+          <Text style={styles.photoInstruction}>{currentPhoto.instruction}</Text>
+        </View>
+
+        <View style={styles.cameraContainer}>
+          {!currentPhoto.photo ? (
+            <View style={styles.cameraPlaceholder}>
+              <View style={styles.cameraIconContainer}>
+                <Feather name="camera" size={80} color="#14b8a6" />
+              </View>
+              <Text style={styles.cameraText}>Positionnez le véhicule dans le cadre</Text>
+              <Text style={styles.cameraSubtext}>
+                Assurez-vous que l'éclairage est suffisant
+              </Text>
+              <TouchableOpacity
+                onPress={handleTakePhoto}
+                disabled={uploading}
+                style={styles.captureButton}
+              >
+                <LinearGradient
+                  colors={['#14b8a6', '#0d9488']}
+                  style={styles.captureButtonGradient}
                 >
-                  <MaterialCommunityIcons
-                    name={item.icon as any}
-                    size={32}
-                    color={count > 0 ? '#14b8a6' : '#94a3b8'}
-                  />
-                  <Text style={styles.photoLabel}>{item.label}</Text>
-                  {count > 0 && (
-                    <View style={styles.photoBadge}>
-                      <Text style={styles.photoBadgeText}>{count}</Text>
-                    </View>
+                  {uploading ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <>
+                      <Feather name="camera" size={24} color="#fff" />
+                      <Text style={styles.captureButtonText}>Prendre la photo</Text>
+                    </>
                   )}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.photoPreview}>
+              <Image
+                source={{ uri: currentPhoto.photo.photo_url }}
+                style={styles.previewImage}
+              />
+              <View style={styles.checkBadge}>
+                <Feather name="check" size={24} color="#fff" />
+              </View>
+              <View style={styles.photoActions}>
+                <TouchableOpacity
+                  style={styles.retakeButton}
+                  onPress={handleRetakePhoto}
+                >
+                  <Text style={styles.retakeButtonText}>Reprendre</Text>
                 </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {uploading && (
-            <View style={styles.uploadingContainer}>
-              <ActivityIndicator size="small" color="#14b8a6" />
-              <Text style={styles.uploadingText}>Upload en cours...</Text>
+                <TouchableOpacity style={styles.nextButton} onPress={handleNextStep}>
+                  <LinearGradient
+                    colors={['#14b8a6', '#0d9488']}
+                    style={styles.nextButtonGradient}
+                  >
+                    <Text style={styles.nextButtonText}>
+                      {currentStep === photoSteps.length - 1 ? 'Continuer' : 'Photo suivante'}
+                    </Text>
+                    <Feather name="arrow-right" size={20} color="#fff" />
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Détails du véhicule</Text>
+        {currentStep > 0 && !currentPhoto.photo && (
+          <TouchableOpacity style={styles.previousButton} onPress={handlePreviousStep}>
+            <Feather name="arrow-left" size={20} color="#64748b" />
+            <Text style={styles.previousButtonText}>Photo précédente</Text>
+          </TouchableOpacity>
+        )}
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Niveau de carburant (%)</Text>
-            <TextInput
-              style={styles.input}
-              value={fuelLevel}
-              onChangeText={setFuelLevel}
-              keyboardType="numeric"
-              placeholder="50"
-              placeholderTextColor="#64748b"
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Kilométrage</Text>
-            <TextInput
-              style={styles.input}
-              value={mileage}
-              onChangeText={setMileage}
-              keyboardType="numeric"
-              placeholder="0"
-              placeholderTextColor="#64748b"
-            />
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>État général</Text>
-            <View style={styles.conditionButtons}>
-              {[
-                { value: 'excellent', label: 'Excellent', color: '#10b981' },
-                { value: 'good', label: 'Bon', color: '#14b8a6' },
-                { value: 'fair', label: 'Moyen', color: '#f59e0b' },
-                { value: 'poor', label: 'Mauvais', color: '#ef4444' },
-              ].map((item) => (
-                <TouchableOpacity
-                  key={item.value}
-                  style={[
-                    styles.conditionButton,
-                    condition === item.value && {
-                      backgroundColor: item.color + '20',
-                      borderColor: item.color,
-                    },
-                  ]}
-                  onPress={() => setCondition(item.value)}
-                >
-                  <Text
-                    style={[
-                      styles.conditionButtonText,
-                      condition === item.value && { color: item.color },
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Notes</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              numberOfLines={4}
-              placeholder="Observations particulières..."
-              placeholderTextColor="#64748b"
-            />
-          </View>
+        <View style={styles.thumbnails}>
+          {photoSteps.map((step, index) => (
+            <TouchableOpacity
+              key={step.type}
+              style={[
+                styles.thumbnail,
+                index === currentStep && styles.thumbnailActive,
+                step.photo && styles.thumbnailCompleted,
+              ]}
+              onPress={() => setCurrentStep(index)}
+            >
+              {step.photo ? (
+                <Feather name="check" size={16} color="#10b981" />
+              ) : (
+                <Text style={styles.thumbnailText}>{index + 1}</Text>
+              )}
+            </TouchableOpacity>
+          ))}
         </View>
-
-        <TouchableOpacity style={styles.damageButton} onPress={handleAddDamage}>
-          <Feather name="alert-triangle" size={20} color="#f59e0b" />
-          <Text style={styles.damageButtonText}>Signaler un dommage</Text>
-        </TouchableOpacity>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.completeButton, loading && styles.disabledButton]}
-          onPress={handleComplete}
-          disabled={loading}
-        >
-          <LinearGradient
-            colors={['#14b8a6', '#0d9488']}
-            style={styles.gradientButton}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <>
-                <Feather name="check-circle" size={20} color="#fff" />
-                <Text style={styles.completeButtonText}>Terminer l'inspection</Text>
-              </>
-            )}
-          </LinearGradient>
-        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -396,7 +541,7 @@ export default function InspectionScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#0f172a',
   },
   loadingContainer: {
     flex: 1,
@@ -406,7 +551,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#64748b',
+    color: '#fff',
   },
   header: {
     flexDirection: 'row',
@@ -419,8 +564,11 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerCenter: {
     alignItems: 'center',
   },
   headerTitle: {
@@ -428,94 +576,250 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#fff',
   },
+  headerSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.9)',
+  },
+  headerProgress: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#fff',
+    marginTop: 2,
+  },
+  progressBar: {
+    height: 4,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  progressFill: {
+    height: 4,
+    backgroundColor: '#fff',
+  },
   content: {
     flex: 1,
-  },
-  section: {
     padding: 20,
-    backgroundColor: '#fff',
-    marginBottom: 12,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: 4,
-  },
-  sectionSubtitle: {
-    fontSize: 14,
-    color: '#64748b',
-    marginBottom: 16,
-  },
-  photoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  photoCard: {
-    width: (width - 64) / 3,
-    aspectRatio: 1,
-    backgroundColor: '#f1f5f9',
-    borderRadius: 12,
-    justifyContent: 'center',
+  instructionContainer: {
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#e2e8f0',
-    position: 'relative',
+    marginBottom: 24,
   },
-  photoLabel: {
-    fontSize: 12,
-    color: '#475569',
-    marginTop: 8,
+  photoTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 8,
+  },
+  photoInstruction: {
+    fontSize: 16,
+    color: '#cbd5e1',
     textAlign: 'center',
   },
-  photoBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: '#14b8a6',
-    borderRadius: 12,
-    width: 24,
-    height: 24,
+  cameraContainer: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  cameraPlaceholder: {
+    aspectRatio: 4 / 3,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    borderRadius: 16,
+    borderWidth: 3,
+    borderStyle: 'dashed',
+    borderColor: '#14b8a6',
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 20,
   },
-  photoBadgeText: {
+  cameraIconContainer: {
+    marginBottom: 24,
+  },
+  cameraText: {
+    fontSize: 18,
+    fontWeight: '600',
     color: '#fff',
-    fontSize: 12,
-    fontWeight: '700',
+    marginBottom: 8,
+    textAlign: 'center',
   },
-  uploadingContainer: {
+  cameraSubtext: {
+    fontSize: 14,
+    color: '#94a3b8',
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  captureButton: {
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  captureButtonGradient: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: '#ecfdf5',
-    borderRadius: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
   },
-  uploadingText: {
-    color: '#14b8a6',
-    fontSize: 14,
+  captureButtonText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  photoPreview: {
+    position: 'relative',
+  },
+  previewImage: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: 16,
+  },
+  checkBadge: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#10b981',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 16,
+  },
+  retakeButton: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: '#334155',
+    alignItems: 'center',
+  },
+  retakeButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  nextButton: {
+    flex: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  nextButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+  },
+  nextButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  previousButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: 'rgba(51, 65, 85, 0.5)',
+    marginTop: 12,
+  },
+  previousButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#94a3b8',
+  },
+  thumbnails: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 24,
+  },
+  thumbnail: {
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#334155',
+    backgroundColor: 'rgba(51, 65, 85, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  thumbnailActive: {
+    borderColor: '#14b8a6',
+    backgroundColor: 'rgba(20, 184, 166, 0.2)',
+  },
+  thumbnailCompleted: {
+    borderColor: '#10b981',
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+  },
+  thumbnailText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  formSection: {
+    padding: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#fff',
+    marginBottom: 24,
   },
   inputGroup: {
-    marginBottom: 20,
+    marginBottom: 24,
   },
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#334155',
-    marginBottom: 8,
+    color: '#cbd5e1',
+    marginBottom: 12,
+  },
+  sliderContainer: {
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  sliderValue: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#14b8a6',
+  },
+  sliderButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  sliderButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: 'rgba(51, 65, 85, 0.5)',
+    borderWidth: 2,
+    borderColor: '#334155',
+    alignItems: 'center',
+  },
+  sliderButtonActive: {
+    backgroundColor: 'rgba(20, 184, 166, 0.2)',
+    borderColor: '#14b8a6',
+  },
+  sliderButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#94a3b8',
+  },
+  sliderButtonTextActive: {
+    color: '#14b8a6',
   },
   input: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: 'rgba(51, 65, 85, 0.5)',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 8,
+    borderColor: '#334155',
+    borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 16,
-    color: '#0f172a',
+    color: '#fff',
   },
   textArea: {
     height: 100,
@@ -523,58 +827,39 @@ const styles = StyleSheet.create({
   },
   conditionButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   conditionButton: {
     flex: 1,
+    minWidth: '45%',
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
+    borderColor: '#334155',
+    backgroundColor: 'rgba(51, 65, 85, 0.5)',
     alignItems: 'center',
   },
   conditionButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#64748b',
-  },
-  damageButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 16,
-    marginHorizontal: 20,
-    marginBottom: 20,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#f59e0b',
-  },
-  damageButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#f59e0b',
+    color: '#94a3b8',
   },
   footer: {
     padding: 20,
-    backgroundColor: '#fff',
+    backgroundColor: '#0f172a',
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
+    borderTopColor: '#334155',
   },
   completeButton: {
     borderRadius: 12,
     overflow: 'hidden',
   },
-  disabledButton: {
-    opacity: 0.5,
-  },
   gradientButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 12,
     paddingVertical: 16,
   },
   completeButtonText: {

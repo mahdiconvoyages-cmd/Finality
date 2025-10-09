@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, FileText, Download, Camera, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { generateInspectionPDF } from '../services/inspectionPdfGenerator';
 
 interface InspectionPhoto {
   id: string;
@@ -26,13 +27,25 @@ interface InspectionViewerProps {
   onClose: () => void;
 }
 
+interface Mission {
+  reference: string;
+  vehicle_brand: string;
+  vehicle_model: string;
+  vehicle_plate: string;
+  vehicle_vin: string;
+  pickup_address: string;
+  delivery_address: string;
+}
+
 export default function InspectionViewer({ missionId, onClose }: InspectionViewerProps) {
+  const [mission, setMission] = useState<Mission | null>(null);
   const [departureInspection, setDepartureInspection] = useState<VehicleInspection | null>(null);
   const [arrivalInspection, setArrivalInspection] = useState<VehicleInspection | null>(null);
   const [departurePhotos, setDeparturePhotos] = useState<InspectionPhoto[]>([]);
   const [arrivalPhotos, setArrivalPhotos] = useState<InspectionPhoto[]>([]);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [generatingPDF, setGeneratingPDF] = useState(false);
   const [activeTab, setActiveTab] = useState<'departure' | 'arrival'>('departure');
 
   useEffect(() => {
@@ -41,6 +54,15 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
 
   const loadInspections = async () => {
     try {
+      const { data: missionData, error: missionError } = await supabase
+        .from('missions')
+        .select('reference, vehicle_brand, vehicle_model, vehicle_plate, vehicle_vin, pickup_address, delivery_address')
+        .eq('id', missionId)
+        .single();
+
+      if (missionError) throw missionError;
+      setMission(missionData);
+
       const { data: inspections, error: inspError } = await supabase
         .from('vehicle_inspections')
         .select('*')
@@ -116,7 +138,26 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
   };
 
   const handleDownloadPDF = async () => {
-    alert('Génération du PDF en cours... Cette fonctionnalité sera disponible prochainement.');
+    if (!mission) {
+      alert('Données de mission non chargées');
+      return;
+    }
+
+    setGeneratingPDF(true);
+    try {
+      await generateInspectionPDF(
+        mission,
+        departureInspection,
+        arrivalInspection,
+        departurePhotos,
+        arrivalPhotos
+      );
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Erreur lors de la génération du PDF');
+    } finally {
+      setGeneratingPDF(false);
+    }
   };
 
   const currentInspection = activeTab === 'departure' ? departureInspection : arrivalInspection;
@@ -147,10 +188,20 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
             <div className="flex items-center gap-3">
               <button
                 onClick={handleDownloadPDF}
-                className="flex items-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition"
+                disabled={generatingPDF}
+                className="flex items-center gap-2 px-4 py-2 bg-teal-500 text-white rounded-lg hover:bg-teal-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Download className="w-4 h-4" />
-                Télécharger PDF
+                {generatingPDF ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                    Génération...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" />
+                    Télécharger PDF
+                  </>
+                )}
               </button>
               <button
                 onClick={onClose}

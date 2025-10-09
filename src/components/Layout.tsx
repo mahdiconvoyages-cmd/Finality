@@ -19,6 +19,7 @@ export default function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [forceHide, setForceHide] = useState(false);
   const [firstName, setFirstName] = useState<string>('');
   const [credits, setCredits] = useState<number | null>(null);
 
@@ -74,13 +75,17 @@ export default function Layout({ children }: LayoutProps) {
     { path: '/shop', icon: ShoppingBag, label: 'Boutique', color: 'text-emerald-400', hoverColor: 'group-hover:text-emerald-300' },
   ];
 
-  const shouldShowSidebar = sidebarPinned || sidebarHovered || sidebarOpen;
+  const shouldShowSidebar = !forceHide && (sidebarPinned || sidebarHovered || sidebarOpen);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-slate-50 to-teal-50 text-slate-900 flex relative">
       <FloatingParticles />
       <aside
-        onMouseEnter={() => setSidebarHovered(true)}
+        onMouseEnter={() => {
+          if (!forceHide) {
+            setSidebarHovered(true);
+          }
+        }}
         onMouseLeave={() => setSidebarHovered(false)}
         className={`
         fixed inset-y-0 left-0 z-50
@@ -104,9 +109,14 @@ export default function Layout({ children }: LayoutProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                setSidebarPinned(!sidebarPinned);
                 if (sidebarPinned) {
+                  setSidebarPinned(false);
                   setSidebarHovered(false);
+                  setForceHide(true);
+                  setTimeout(() => setForceHide(false), 500);
+                } else {
+                  setSidebarPinned(true);
+                  setForceHide(false);
                 }
               }}
               className="hidden lg:block text-slate-400 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"

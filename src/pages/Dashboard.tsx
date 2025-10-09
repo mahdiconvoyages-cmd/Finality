@@ -68,8 +68,23 @@ export default function Dashboard() {
   }, [user]);
 
   const loadWeather = async () => {
-    const weatherData = await getCurrentWeather();
-    setWeather(weatherData);
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          const weatherData = await getCurrentWeather(latitude, longitude);
+          setWeather(weatherData);
+        },
+        async (error) => {
+          console.warn('Geolocation error:', error);
+          const weatherData = await getCurrentWeather();
+          setWeather(weatherData);
+        }
+      );
+    } else {
+      const weatherData = await getCurrentWeather();
+      setWeather(weatherData);
+    }
   };
 
   const loadDashboardData = async () => {

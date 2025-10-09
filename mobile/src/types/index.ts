@@ -34,6 +34,7 @@ export interface Mission {
     model: string;
     plate: string;
     year?: number;
+    image_url?: string;
   };
   driver_id?: string;
   created_by: string;

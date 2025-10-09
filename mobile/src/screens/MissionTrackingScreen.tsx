@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,6 +12,7 @@ interface Mission {
   vehicle_brand: string;
   vehicle_model: string;
   vehicle_plate: string;
+  vehicle_image_url: string;
   pickup_address: string;
   delivery_address: string;
 }
@@ -115,6 +116,15 @@ export default function MissionTrackingScreen({ route, navigation }: MissionTrac
       </View>
 
       <View style={styles.content}>
+        {mission.vehicle_image_url && (
+          <View style={styles.imageContainer}>
+            <Image
+              source={{ uri: mission.vehicle_image_url }}
+              style={styles.vehicleImage}
+              resizeMode="cover"
+            />
+          </View>
+        )}
         <View style={styles.card}>
           <View style={styles.statusContainer}>
             <View style={[styles.statusIndicator, tracking ? styles.statusActive : styles.statusInactive]} />
@@ -240,6 +250,17 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     padding: 20,
+  },
+  imageContainer: {
+    marginBottom: 16,
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'rgba(20, 184, 166, 0.5)',
+  },
+  vehicleImage: {
+    width: '100%',
+    height: 200,
   },
   card: {
     backgroundColor: 'rgba(15, 23, 42, 0.8)',

@@ -14,6 +14,7 @@ interface Mission {
   vehicle_model: string;
   vehicle_plate: string;
   vehicle_vin: string;
+  vehicle_image_url: string;
   pickup_address: string;
   pickup_date: string;
   pickup_contact_id: string;
@@ -530,6 +531,15 @@ export default function MissionView() {
               <Truck className="w-6 h-6 text-orange-500" />
               Véhicule
             </h2>
+            {mission.vehicle_image_url && (
+              <div className="mb-6">
+                <img
+                  src={mission.vehicle_image_url}
+                  alt="Véhicule"
+                  className="w-full h-64 object-cover rounded-xl border border-slate-200"
+                />
+              </div>
+            )}
             <div className="grid md:grid-cols-2 gap-4">
               <div className="bg-slate-50 rounded-lg p-4">
                 <p className="text-sm text-slate-600 mb-1">Marque et modèle</p>

@@ -11,6 +11,7 @@ interface Mission {
   vehicle_brand: string;
   vehicle_model: string;
   vehicle_plate: string;
+  vehicle_image_url: string;
   pickup_address: string;
   delivery_address: string;
   pickup_date: string;
@@ -218,9 +219,19 @@ export default function Missions() {
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="flex items-start gap-4">
-                    <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 backdrop-blur rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-lg shadow-teal-500/50">
-                      <Truck className="w-7 h-7 text-white" />
-                    </div>
+                    {mission.vehicle_image_url ? (
+                      <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg border-2 border-teal-500/50">
+                        <img
+                          src={mission.vehicle_image_url}
+                          alt="Véhicule"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-14 h-14 bg-gradient-to-br from-teal-500 to-cyan-500 backdrop-blur rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-lg shadow-lg shadow-teal-500/50">
+                        <Truck className="w-7 h-7 text-white" />
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2 flex-wrap">
                         <h3 className="font-bold text-lg text-slate-900">{mission.reference}</h3>

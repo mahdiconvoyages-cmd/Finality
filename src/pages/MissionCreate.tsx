@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import AddressAutocomplete from '../components/AddressAutocomplete';
+import VehicleImageUpload from '../components/VehicleImageUpload';
 
 export default function MissionCreate() {
   const { user } = useAuth();
@@ -19,6 +20,7 @@ export default function MissionCreate() {
     vehicle_model: '',
     vehicle_plate: '',
     vehicle_vin: '',
+    vehicle_image_url: '',
     pickup_address: '',
     pickup_lat: null as number | null,
     pickup_lng: null as number | null,
@@ -77,6 +79,7 @@ export default function MissionCreate() {
             vehicle_model: formData.vehicle_model,
             vehicle_plate: formData.vehicle_plate || null,
             vehicle_vin: formData.vehicle_vin || null,
+            vehicle_image_url: formData.vehicle_image_url || null,
             pickup_location: formData.pickup_address,
             pickup_lat: formData.pickup_lat,
             pickup_lng: formData.pickup_lng,
@@ -194,6 +197,11 @@ export default function MissionCreate() {
           <div class="section-title">
             🚗 Informations du véhicule
           </div>
+          ${formData.vehicle_image_url ? `
+          <div style="margin-bottom: 20px; text-align: center;">
+            <img src="${formData.vehicle_image_url}" alt="Véhicule" style="max-width: 100%; max-height: 400px; border-radius: 8px; object-fit: cover; border: 2px solid #e2e8f0;" />
+          </div>
+          ` : ''}
           <div class="info-row">
             <span class="info-label">Marque:</span>
             <span class="info-value">${formData.vehicle_brand || '-'}</span>
@@ -406,6 +414,15 @@ export default function MissionCreate() {
                 onChange={handleChange}
                 placeholder="WBADT43452G..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Photo du véhicule
+              </label>
+              <VehicleImageUpload
+                value={formData.vehicle_image_url}
+                onChange={(url) => setFormData(prev => ({ ...prev, vehicle_image_url: url }))}
               />
             </div>
           </div>

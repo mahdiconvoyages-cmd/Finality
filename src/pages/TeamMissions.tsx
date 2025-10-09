@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus, Truck, Package, TrendingUp, Calendar, Eye, Edit, Trash2, Play, CheckCircle } from 'lucide-react';
+import { Users, MapPin, Clock, Plus, X, Check, Search, UserPlus, Truck, Package, TrendingUp, Calendar, Eye, Edit, Trash2, Play, CheckCircle, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
+import InspectionViewer from '../components/InspectionViewer';
 
 interface Mission {
   id: string;
@@ -60,6 +61,8 @@ export default function TeamMissions() {
   const [searchMission, setSearchMission] = useState('');
   const [showStartModal, setShowStartModal] = useState(false);
   const [missionToStart, setMissionToStart] = useState<Mission | null>(null);
+  const [showInspectionViewer, setShowInspectionViewer] = useState(false);
+  const [inspectionMissionId, setInspectionMissionId] = useState<string | null>(null);
 
   const [assignmentForm, setAssignmentForm] = useState({
     contact_id: '',
@@ -464,6 +467,19 @@ export default function TeamMissions() {
                       </>
                     )}
 
+                    {(mission.status === 'completed' || mission.status === 'in_progress') && (
+                      <button
+                        onClick={() => {
+                          setInspectionMissionId(mission.id);
+                          setShowInspectionViewer(true);
+                        }}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-lg hover:shadow-lg transition text-sm font-semibold"
+                      >
+                        <FileText className="w-4 h-4" />
+                        États des lieux
+                      </button>
+                    )}
+
                     {mission.status === 'in_progress' && (
                       <button
                         onClick={() => handleCompleteMission(mission.id)}
@@ -820,6 +836,16 @@ export default function TeamMissions() {
             </form>
           </div>
         </div>
+      )}
+
+      {showInspectionViewer && inspectionMissionId && (
+        <InspectionViewer
+          missionId={inspectionMissionId}
+          onClose={() => {
+            setShowInspectionViewer(false);
+            setInspectionMissionId(null);
+          }}
+        />
       )}
     </div>
   );

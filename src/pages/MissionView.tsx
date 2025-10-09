@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Trash2, MapPin, Calendar, User, Truck, DollarSign, Camera, Copy, Clock, CheckCircle2, AlertCircle, XCircle, Activity, Phone, Mail, Navigation, TrendingUp, Eye, UserPlus } from 'lucide-react';
+import { ArrowLeft, Trash2, MapPin, Calendar, User, Truck, DollarSign, Camera, Copy, Clock, CheckCircle2, AlertCircle, XCircle, Activity, Phone, Mail, Navigation, TrendingUp, Eye, UserPlus, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import AssignDriverModal from '../components/AssignDriverModal';
+import InspectionViewer from '../components/InspectionViewer';
 
 interface Mission {
   id: string;
@@ -76,6 +77,7 @@ export default function MissionView() {
   const [showInspectionModal, setShowInspectionModal] = useState(false);
   const [inspectionType, setInspectionType] = useState<'departure' | 'arrival'>('departure');
   const [showAssignDriverModal, setShowAssignDriverModal] = useState(false);
+  const [showInspectionViewer, setShowInspectionViewer] = useState(false);
 
   const [inspectionForm, setInspectionForm] = useState({
     mileage: '',
@@ -759,6 +761,15 @@ export default function MissionView() {
               </div>
 
               <div className="space-y-2">
+                {(mission.status === 'completed' || mission.status === 'in_progress') && (
+                  <button
+                    onClick={() => setShowInspectionViewer(true)}
+                    className="w-full px-4 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white rounded-lg transition font-bold flex items-center justify-center gap-2 shadow-lg hover:shadow-teal-500/30"
+                  >
+                    <FileText className="w-5 h-5" />
+                    Voir les états des lieux
+                  </button>
+                )}
                 {mission.status !== 'in_progress' && mission.status !== 'completed' && mission.status !== 'cancelled' && (
                   <button
                     onClick={() => handleStatusChange('in_progress')}
@@ -968,6 +979,13 @@ export default function MissionView() {
             setShowAssignDriverModal(false);
             loadData();
           }}
+        />
+      )}
+
+      {showInspectionViewer && mission && (
+        <InspectionViewer
+          missionId={mission.id}
+          onClose={() => setShowInspectionViewer(false)}
         />
       )}
     </div>

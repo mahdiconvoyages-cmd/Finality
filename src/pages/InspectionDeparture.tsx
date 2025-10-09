@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Check, AlertTriangle, Loader } from 'lucide-react';
+import { ArrowLeft, Camera, Check, AlertTriangle, Loader, CheckCircle, X, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -14,34 +14,81 @@ interface Mission {
   delivery_address: string;
 }
 
-interface InspectionPhoto {
+interface PhotoStep {
   type: 'front' | 'back' | 'left_side' | 'right_side' | 'interior' | 'dashboard';
   label: string;
+  instruction: string;
   url: string | null;
   file: File | null;
+  validated: boolean;
 }
 
 export default function InspectionDeparture() {
   const { missionId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [mission, setMission] = useState<Mission | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [showDetailsForm, setShowDetailsForm] = useState(false);
 
   const [fuelLevel, setFuelLevel] = useState('50');
   const [mileage, setMileage] = useState('');
   const [condition, setCondition] = useState('good');
   const [notes, setNotes] = useState('');
 
-  const [photos, setPhotos] = useState<InspectionPhoto[]>([
-    { type: 'front', label: 'Avant', url: null, file: null },
-    { type: 'back', label: 'Arrière', url: null, file: null },
-    { type: 'left_side', label: 'Côté gauche', url: null, file: null },
-    { type: 'right_side', label: 'Côté droit', url: null, file: null },
-    { type: 'interior', label: 'Intérieur', url: null, file: null },
-    { type: 'dashboard', label: 'Tableau de bord', url: null, file: null },
+  const [photoSteps, setPhotoSteps] = useState<PhotoStep[]>([
+    {
+      type: 'front',
+      label: 'Vue avant',
+      instruction: 'Positionnez le véhicule de face, centré dans le cadre',
+      url: null,
+      file: null,
+      validated: false
+    },
+    {
+      type: 'back',
+      label: 'Vue arrière',
+      instruction: 'Positionnez le véhicule de dos, centré dans le cadre',
+      url: null,
+      file: null,
+      validated: false
+    },
+    {
+      type: 'left_side',
+      label: 'Côté gauche',
+      instruction: 'Photographiez le côté gauche du véhicule en entier',
+      url: null,
+      file: null,
+      validated: false
+    },
+    {
+      type: 'right_side',
+      label: 'Côté droit',
+      instruction: 'Photographiez le côté droit du véhicule en entier',
+      url: null,
+      file: null,
+      validated: false
+    },
+    {
+      type: 'interior',
+      label: 'Intérieur',
+      instruction: 'Photographiez l\'habitacle et les sièges',
+      url: null,
+      file: null,
+      validated: false
+    },
+    {
+      type: 'dashboard',
+      label: 'Tableau de bord',
+      instruction: 'Photographiez le compteur et le kilométrage clairement visible',
+      url: null,
+      file: null,
+      validated: false
+    },
   ]);
 
   useEffect(() => {
@@ -70,30 +117,87 @@ export default function InspectionDeparture() {
     }
   };
 
-  const handlePhotoChange = (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
+  const validatePhoto = (file: File): Promise<{ valid: boolean; message?: string }> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const reader = new FileReader();
+
+      reader.onloadend = () => {
+        img.src = reader.result as string;
+      };
+
+      img.onload = () => {
+        if (img.width < 800 || img.height < 600) {
+          resolve({ valid: false, message: 'Photo trop petite. Résolution minimale: 800x600' });
+          return;
+        }
+
+        if (file.size < 50000) {
+          resolve({ valid: false, message: 'Qualité insuffisante. La photo semble floue ou de mauvaise qualité.' });
+          return;
+        }
+
+        resolve({ valid: true });
+      };
+
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handlePhotoCapture = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const validation = await validatePhoto(file);
+
+    if (!validation.valid) {
+      alert(validation.message);
+      return;
+    }
+
     const reader = new FileReader();
     reader.onloadend = () => {
-      const newPhotos = [...photos];
-      newPhotos[index] = {
-        ...newPhotos[index],
+      const newSteps = [...photoSteps];
+      newSteps[currentStep] = {
+        ...newSteps[currentStep],
         url: reader.result as string,
         file,
+        validated: true,
       };
-      setPhotos(newPhotos);
+      setPhotoSteps(newSteps);
     };
     reader.readAsDataURL(file);
   };
 
-  const getPhotoCount = () => {
-    return photos.filter(p => p.url !== null).length;
+  const handleNextStep = () => {
+    if (currentStep < photoSteps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      setShowDetailsForm(true);
+    }
+  };
+
+  const handlePreviousStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleRetakePhoto = () => {
+    const newSteps = [...photoSteps];
+    newSteps[currentStep] = {
+      ...newSteps[currentStep],
+      url: null,
+      file: null,
+      validated: false,
+    };
+    setPhotoSteps(newSteps);
   };
 
   const handleComplete = async () => {
-    if (getPhotoCount() < 4) {
-      alert('Veuillez prendre au moins 4 photos (avant, arrière, côtés)');
+    const photosNotTaken = photoSteps.filter(p => !p.validated).length;
+    if (photosNotTaken > 0) {
+      alert(`Il reste ${photosNotTaken} photo(s) à prendre`);
       return;
     }
 
@@ -101,7 +205,6 @@ export default function InspectionDeparture() {
 
     setSaving(true);
     try {
-      // Create inspection record
       const { data: inspection, error: inspectionError } = await supabase
         .from('vehicle_inspections')
         .insert({
@@ -119,8 +222,7 @@ export default function InspectionDeparture() {
 
       if (inspectionError) throw inspectionError;
 
-      // Upload photos
-      for (const photo of photos) {
+      for (const photo of photoSteps) {
         if (photo.file) {
           const fileExt = photo.file.name.split('.').pop();
           const fileName = `${inspection.id}-${photo.type}-${Date.now()}.${fileExt}`;
@@ -148,7 +250,6 @@ export default function InspectionDeparture() {
         }
       }
 
-      // Update mission status
       await supabase
         .from('missions')
         .update({ status: 'in_progress' })
@@ -164,15 +265,21 @@ export default function InspectionDeparture() {
     }
   };
 
+  const getCompletedPhotosCount = () => {
+    return photoSteps.filter(p => p.validated).length;
+  };
+
+  const currentPhoto = photoSteps[currentStep];
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-900 to-slate-800">
         <div className="text-center">
-          <div className="relative mb-4">
-            <div className="animate-spin rounded-full h-16 w-16 border-4 border-slate-200"></div>
+          <div className="relative mb-4 mx-auto w-16 h-16">
+            <div className="animate-spin rounded-full h-16 w-16 border-4 border-slate-700"></div>
             <div className="animate-spin rounded-full h-16 w-16 border-4 border-t-teal-500 absolute top-0 left-0"></div>
           </div>
-          <p className="text-slate-600">Chargement...</p>
+          <p className="text-white">Chargement...</p>
         </div>
       </div>
     );
@@ -180,183 +287,258 @@ export default function InspectionDeparture() {
 
   if (!mission) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <p className="text-slate-600">Mission introuvable</p>
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-900 to-slate-800">
+        <p className="text-white">Mission introuvable</p>
+      </div>
+    );
+  }
+
+  if (showDetailsForm) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+        <div className="bg-gradient-to-r from-teal-600 to-cyan-600 p-6 shadow-xl">
+          <div className="max-w-4xl mx-auto flex items-center justify-between">
+            <button
+              onClick={() => setShowDetailsForm(false)}
+              className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-lg hover:bg-white/20 transition"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Retour aux photos
+            </button>
+            <h1 className="text-2xl font-bold">Détails du véhicule</h1>
+            <div className="w-32"></div>
+          </div>
+        </div>
+
+        <div className="max-w-4xl mx-auto p-6 space-y-6">
+          <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6">
+            <h2 className="text-xl font-bold mb-6">Informations complémentaires</h2>
+
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  Niveau de carburant (%)
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={fuelLevel}
+                  onChange={(e) => setFuelLevel(e.target.value)}
+                  className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-teal-500"
+                />
+                <div className="text-center mt-2 text-2xl font-bold text-teal-400">{fuelLevel}%</div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  Kilométrage
+                </label>
+                <input
+                  type="number"
+                  value={mileage}
+                  onChange={(e) => setMileage(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-white"
+                  placeholder="0"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-3">
+                  État général du véhicule
+                </label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {[
+                    { value: 'excellent', label: 'Excellent', color: 'green' },
+                    { value: 'good', label: 'Bon', color: 'teal' },
+                    { value: 'fair', label: 'Moyen', color: 'amber' },
+                    { value: 'poor', label: 'Mauvais', color: 'red' },
+                  ].map((item) => (
+                    <button
+                      key={item.value}
+                      onClick={() => setCondition(item.value)}
+                      className={`px-4 py-3 rounded-xl border-2 font-semibold transition-all ${
+                        condition === item.value
+                          ? 'bg-teal-500 border-teal-400 text-white scale-105'
+                          : 'bg-slate-800/50 border-slate-600 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  Notes et observations
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-white"
+                  rows={4}
+                  placeholder="Observations particulières, dommages visibles, etc..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={handleComplete}
+            disabled={saving}
+            className="w-full px-6 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition shadow-lg font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {saving ? (
+              <>
+                <Loader className="w-6 h-6 animate-spin" />
+                Enregistrement en cours...
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-6 h-6" />
+                Terminer l'inspection
+              </>
+            )}
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-6 shadow-xl">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <button
-            onClick={() => navigate('/team-missions')}
-            className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded-lg hover:bg-white/20 transition"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Retour
-          </button>
-          <h1 className="text-2xl font-bold">Inspection Départ</h1>
-          <div className="w-24"></div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white flex flex-col">
+      <div className="bg-gradient-to-r from-teal-600 to-cyan-600 p-4 shadow-xl">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center justify-between mb-4">
+            <button
+              onClick={() => navigate('/team-missions')}
+              className="flex items-center gap-2 px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20 transition text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Annuler
+            </button>
+            <div className="text-center">
+              <p className="text-sm opacity-90">Mission {mission.reference}</p>
+              <p className="font-bold">{mission.vehicle_brand} {mission.vehicle_model}</p>
+            </div>
+            <div className="w-20"></div>
+          </div>
+
+          <div className="flex items-center justify-between text-sm">
+            <span>Photo {currentStep + 1} sur {photoSteps.length}</span>
+            <span className="font-bold">{getCompletedPhotosCount()}/{photoSteps.length} terminées</span>
+          </div>
+
+          <div className="w-full bg-slate-700/50 rounded-full h-2 mt-2">
+            <div
+              className="bg-gradient-to-r from-teal-400 to-cyan-400 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${(getCompletedPhotosCount() / photoSteps.length) * 100}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-6 space-y-6">
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-xl font-bold text-slate-900 mb-4">Véhicule</h2>
-          <div className="grid grid-cols-2 gap-4 text-slate-700">
-            <div>
-              <p className="text-sm text-slate-500">Référence</p>
-              <p className="font-semibold">{mission.reference}</p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-500">Véhicule</p>
-              <p className="font-semibold">{mission.vehicle_brand} {mission.vehicle_model}</p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-500">Immatriculation</p>
-              <p className="font-semibold">{mission.vehicle_plate || 'N/A'}</p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-500">Départ</p>
-              <p className="font-semibold">{mission.pickup_address}</p>
-            </div>
+      <div className="flex-1 flex flex-col items-center justify-center p-4">
+        <div className="max-w-4xl w-full space-y-6">
+          <div className="text-center space-y-2">
+            <h1 className="text-3xl font-bold">{currentPhoto.label}</h1>
+            <p className="text-slate-300 text-lg">{currentPhoto.instruction}</p>
           </div>
-        </div>
 
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Photos du véhicule</h2>
-          <p className="text-slate-600 mb-6">Prenez des photos de tous les côtés du véhicule ({getPhotoCount()}/6)</p>
+          <div className="relative">
+            {!currentPhoto.validated ? (
+              <div className="aspect-[4/3] bg-slate-800/50 border-4 border-dashed border-teal-500/50 rounded-2xl flex flex-col items-center justify-center gap-6 backdrop-blur">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-teal-500/20 rounded-full blur-3xl"></div>
+                  <Camera className="w-24 h-24 text-teal-400 relative z-10" />
+                </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {photos.map((photo, index) => (
-              <div key={photo.type} className="relative">
-                <label className="cursor-pointer block">
-                  <div className={`aspect-video rounded-xl border-2 ${photo.url ? 'border-teal-500 bg-teal-50' : 'border-slate-300 bg-slate-50'} hover:border-teal-500 transition-all overflow-hidden`}>
-                    {photo.url ? (
-                      <img src={photo.url} alt={photo.label} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center h-full">
-                        <Camera className={`w-8 h-8 mb-2 ${photo.url ? 'text-teal-600' : 'text-slate-400'}`} />
-                        <span className="text-sm font-medium text-slate-600">{photo.label}</span>
-                      </div>
-                    )}
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(e) => handlePhotoChange(index, e)}
-                    className="hidden"
-                  />
-                </label>
-                {photo.url && (
-                  <div className="absolute top-2 right-2 bg-teal-500 rounded-full p-1">
-                    <Check className="w-4 h-4 text-white" />
-                  </div>
-                )}
+                <div className="text-center space-y-4">
+                  <p className="text-xl font-semibold">Positionnez le véhicule dans le cadre</p>
+                  <p className="text-slate-400">Assurez-vous que l'éclairage est suffisant</p>
+                </div>
+
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-8 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-xl font-bold text-lg hover:from-teal-600 hover:to-cyan-600 transition shadow-xl flex items-center gap-3"
+                >
+                  <Camera className="w-6 h-6" />
+                  Prendre la photo
+                </button>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handlePhotoCapture}
+                  className="hidden"
+                />
               </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="relative rounded-2xl overflow-hidden">
+                  <img
+                    src={currentPhoto.url!}
+                    alt={currentPhoto.label}
+                    className="w-full aspect-[4/3] object-cover"
+                  />
+                  <div className="absolute top-4 right-4 bg-green-500 rounded-full p-2">
+                    <Check className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleRetakePhoto}
+                    className="flex-1 px-6 py-3 bg-slate-700 border border-slate-600 rounded-xl font-semibold hover:bg-slate-600 transition"
+                  >
+                    Reprendre
+                  </button>
+                  <button
+                    onClick={handleNextStep}
+                    className="flex-1 px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 rounded-xl font-semibold hover:from-teal-600 hover:to-cyan-600 transition flex items-center justify-center gap-2"
+                  >
+                    {currentStep === photoSteps.length - 1 ? 'Continuer' : 'Photo suivante'}
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {currentStep > 0 && !currentPhoto.validated && (
+            <button
+              onClick={handlePreviousStep}
+              className="w-full px-6 py-3 bg-slate-800/50 border border-slate-700 rounded-xl font-semibold hover:bg-slate-800 transition flex items-center justify-center gap-2"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Photo précédente
+            </button>
+          )}
+
+          <div className="grid grid-cols-6 gap-2">
+            {photoSteps.map((step, index) => (
+              <button
+                key={step.type}
+                onClick={() => setCurrentStep(index)}
+                className={`aspect-square rounded-lg border-2 flex items-center justify-center transition-all ${
+                  index === currentStep
+                    ? 'border-teal-500 bg-teal-500/20'
+                    : step.validated
+                    ? 'border-green-500 bg-green-500/20'
+                    : 'border-slate-600 bg-slate-800/50'
+                }`}
+              >
+                {step.validated ? (
+                  <Check className="w-4 h-4 text-green-400" />
+                ) : (
+                  <span className="text-xs font-bold">{index + 1}</span>
+                )}
+              </button>
             ))}
           </div>
-        </div>
-
-        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
-          <h2 className="text-xl font-bold text-slate-900 mb-6">Détails du véhicule</h2>
-
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Niveau de carburant (%)
-              </label>
-              <input
-                type="number"
-                value={fuelLevel}
-                onChange={(e) => setFuelLevel(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
-                min="0"
-                max="100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Kilométrage
-              </label>
-              <input
-                type="number"
-                value={mileage}
-                onChange={(e) => setMileage(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
-                placeholder="0"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-3">
-                État général
-              </label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {[
-                  { value: 'excellent', label: 'Excellent', color: 'green' },
-                  { value: 'good', label: 'Bon', color: 'teal' },
-                  { value: 'fair', label: 'Moyen', color: 'amber' },
-                  { value: 'poor', label: 'Mauvais', color: 'red' },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    onClick={() => setCondition(item.value)}
-                    className={`px-4 py-3 rounded-xl border-2 font-semibold transition-all ${
-                      condition === item.value
-                        ? `bg-${item.color}-500/10 border-${item.color}-500 text-${item.color}-700`
-                        : 'bg-slate-50 border-slate-300 text-slate-600 hover:border-slate-400'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Notes
-              </label>
-              <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"
-                rows={4}
-                placeholder="Observations particulières..."
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-4">
-          <button
-            onClick={() => navigate('/team-missions')}
-            className="flex-1 px-6 py-4 border-2 border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 transition font-semibold"
-          >
-            Annuler
-          </button>
-          <button
-            onClick={handleComplete}
-            disabled={saving}
-            className="flex-1 px-6 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition shadow-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {saving ? (
-              <>
-                <Loader className="w-5 h-5 animate-spin" />
-                Enregistrement...
-              </>
-            ) : (
-              <>
-                <Check className="w-5 h-5" />
-                Terminer l'inspection
-              </>
-            )}
-          </button>
         </div>
       </div>
     </div>

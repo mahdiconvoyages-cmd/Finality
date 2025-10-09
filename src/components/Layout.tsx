@@ -103,23 +103,26 @@ export default function Layout({ children }: LayoutProps) {
           </Link>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setSidebarPinned(!sidebarPinned)}
+              onClick={() => {
+                setSidebarPinned(!sidebarPinned);
+                if (sidebarPinned) {
+                  setSidebarHovered(false);
+                }
+              }}
               className="hidden lg:block text-slate-400 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
-              title={sidebarPinned ? "Masquer automatiquement" : "Épingler la sidebar"}
+              title={sidebarPinned ? "Désépingler et fermer" : "Épingler la sidebar"}
             >
               {sidebarPinned ? (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-                </svg>
+                <X className="w-5 h-5" />
               ) : (
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               )}
             </button>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden text-slate-400 hover:text-white transition"
+              className="lg:hidden text-slate-400 hover:text-white hover:bg-white/10 p-2 rounded-lg transition"
             >
               <X className="w-6 h-6" />
             </button>

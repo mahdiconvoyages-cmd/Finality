@@ -175,7 +175,7 @@ export const generateInspectionPDF = async (
     const departureData = [
       ['État général', getConditionLabel(departureInspection.overall_condition)],
       ['Niveau de carburant', `${departureInspection.fuel_level}%`],
-      ['Kilométrage', `${departureInspection.mileage_km.toLocaleString()} km`],
+      ['Kilométrage', `${(departureInspection.mileage_km || 0).toLocaleString()} km`],
     ];
 
     autoTable(doc, {
@@ -301,7 +301,7 @@ export const generateInspectionPDF = async (
     const arrivalData = [
       ['État général', getConditionLabel(arrivalInspection.overall_condition)],
       ['Niveau de carburant', `${arrivalInspection.fuel_level}%`],
-      ['Kilométrage', `${arrivalInspection.mileage_km.toLocaleString()} km`],
+      ['Kilométrage', `${(arrivalInspection.mileage_km || 0).toLocaleString()} km`],
     ];
 
     if (departureInspection) {

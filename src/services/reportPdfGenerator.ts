@@ -420,8 +420,8 @@ export function generateInspectionReportHTML(data: InspectionData): string {
         <div class="info-item">
           <div class="info-label">État général</div>
           <div class="info-value">
-            <span class="status-badge status-${data.condition.overall.toLowerCase()}">
-              ${data.condition.overall}
+            <span class="status-badge status-${(data.condition.overall || 'unknown').toLowerCase()}">
+              ${data.condition.overall || 'Non renseigné'}
             </span>
           </div>
         </div>

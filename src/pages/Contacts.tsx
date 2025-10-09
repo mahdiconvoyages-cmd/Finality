@@ -13,6 +13,11 @@ interface Contact {
   address: string;
   company: string;
   notes: string;
+  is_driver: boolean;
+  driver_licenses: string[];
+  availability_status: 'available' | 'busy' | 'offline';
+  rating_average: number;
+  missions_completed: number;
 }
 
 export default function Contacts() {
@@ -32,6 +37,9 @@ export default function Contacts() {
     address: '',
     company: '',
     notes: '',
+    is_driver: false,
+    driver_licenses: [] as string[],
+    availability_status: 'offline' as 'available' | 'busy' | 'offline',
   });
 
   useEffect(() => {
@@ -106,6 +114,9 @@ export default function Contacts() {
       address: contact.address || '',
       company: contact.company || '',
       notes: contact.notes || '',
+      is_driver: contact.is_driver || false,
+      driver_licenses: contact.driver_licenses || [],
+      availability_status: contact.availability_status || 'offline',
     });
     setShowModal(true);
   };
@@ -119,6 +130,9 @@ export default function Contacts() {
       address: '',
       company: '',
       notes: '',
+      is_driver: false,
+      driver_licenses: [],
+      availability_status: 'offline',
     });
   };
 
@@ -274,6 +288,47 @@ export default function Contacts() {
                       </a>
                     </div>
                   )}
+                  {contact.is_driver && (
+                    <div className="mt-3 pt-3 border-t border-slate-200/50">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-xs font-semibold text-slate-500">Permis:</span>
+                        <div className="flex flex-wrap gap-1">
+                          {contact.driver_licenses && contact.driver_licenses.length > 0 ? (
+                            contact.driver_licenses.map((license) => (
+                              <span key={license} className="px-2 py-0.5 bg-teal-500/20 text-teal-600 rounded text-xs font-semibold">
+                                {license}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-xs text-slate-400">Aucun</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-slate-500">Statut:</span>
+                        <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                          contact.availability_status === 'available' ? 'bg-green-500/20 text-green-600' :
+                          contact.availability_status === 'busy' ? 'bg-orange-500/20 text-orange-600' :
+                          'bg-slate-500/20 text-slate-600'
+                        }`}>
+                          {contact.availability_status === 'available' ? 'Disponible' :
+                           contact.availability_status === 'busy' ? 'Occupé' : 'Hors ligne'}
+                        </span>
+                      </div>
+                      {contact.missions_completed > 0 && (
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-xs font-semibold text-slate-500">Missions:</span>
+                          <span className="text-xs text-slate-600">{contact.missions_completed}</span>
+                          {contact.rating_average > 0 && (
+                            <>
+                              <span className="text-xs text-slate-400">•</span>
+                              <span className="text-xs text-yellow-600">★ {contact.rating_average.toFixed(1)}</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -371,6 +426,57 @@ export default function Contacts() {
                   rows={3}
                   className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
+              </div>
+
+              <div className="border-t border-slate-600 pt-4">
+                <label className="flex items-center gap-3 mb-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.is_driver}
+                    onChange={(e) => setFormData({ ...formData, is_driver: e.target.checked })}
+                    className="w-5 h-5 text-teal-500 bg-slate-700 border-slate-600 rounded focus:ring-teal-500"
+                  />
+                  <span className="text-sm font-medium text-slate-300">Ce contact est un chauffeur</span>
+                </label>
+
+                {formData.is_driver && (
+                  <div className="space-y-4 pl-8 border-l-2 border-teal-500/30">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Permis de conduire</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {['B', 'C', 'D', 'CE', 'DE', 'C1', 'D1'].map((license) => (
+                          <label key={license} className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={formData.driver_licenses.includes(license)}
+                              onChange={(e) => {
+                                const newLicenses = e.target.checked
+                                  ? [...formData.driver_licenses, license]
+                                  : formData.driver_licenses.filter((l) => l !== license);
+                                setFormData({ ...formData, driver_licenses: newLicenses });
+                              }}
+                              className="w-4 h-4 text-teal-500 bg-slate-700 border-slate-600 rounded focus:ring-teal-500"
+                            />
+                            <span className="text-sm text-slate-300">Permis {license}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">Statut de disponibilité</label>
+                      <select
+                        value={formData.availability_status}
+                        onChange={(e) => setFormData({ ...formData, availability_status: e.target.value as any })}
+                        className="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      >
+                        <option value="available">Disponible</option>
+                        <option value="busy">Occupé</option>
+                        <option value="offline">Hors ligne</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex gap-4 pt-4">

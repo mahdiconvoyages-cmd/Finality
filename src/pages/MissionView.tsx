@@ -1,10 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Trash2, MapPin, Calendar, User, Truck, DollarSign, Camera, Copy, Clock, CheckCircle2, AlertCircle, XCircle, Activity, Phone, Mail, Navigation, TrendingUp, Eye } from 'lucide-react';
+import { ArrowLeft, Trash2, MapPin, Calendar, User, Truck, DollarSign, Camera, Copy, Clock, CheckCircle2, AlertCircle, XCircle, Activity, Phone, Mail, Navigation, TrendingUp, Eye, UserPlus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import AssignDriverModal from '../components/AssignDriverModal';
 
 interface Mission {
   id: string;
@@ -74,6 +75,7 @@ export default function MissionView() {
   const [deleting, setDeleting] = useState(false);
   const [showInspectionModal, setShowInspectionModal] = useState(false);
   const [inspectionType, setInspectionType] = useState<'departure' | 'arrival'>('departure');
+  const [showAssignDriverModal, setShowAssignDriverModal] = useState(false);
 
   const [inspectionForm, setInspectionForm] = useState({
     mileage: '',
@@ -474,19 +476,21 @@ export default function MissionView() {
 
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {driverInfo && (
-            <div className="bg-white border border-slate-200 shadow-sm rounded-xl p-6">
-              <h2 className="text-xl font-bold mb-4 text-slate-900 flex items-center gap-2">
-                <User className="w-6 h-6 text-teal-500" />
-                Informations du chauffeur
-              </h2>
-              <div className="flex items-start gap-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-lg">
-                  {driverInfo.name.charAt(0).toUpperCase()}
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-slate-900 mb-1">{driverInfo.name}</h3>
-                  <p className="text-sm text-slate-600 mb-4">Chauffeur assigné</p>
+          <div className="bg-white border border-slate-200 shadow-sm rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-4 text-slate-900 flex items-center gap-2">
+              <User className="w-6 h-6 text-teal-500" />
+              Chauffeur
+            </h2>
+
+            {driverInfo ? (
+              <>
+                <div className="flex items-start gap-6 mb-4">
+                  <div className="w-20 h-20 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-2xl flex items-center justify-center text-white text-3xl font-bold shadow-lg">
+                    {driverInfo.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-2xl font-bold text-slate-900 mb-1">{driverInfo.name}</h3>
+                    <p className="text-sm text-slate-600 mb-4">Chauffeur assigné</p>
 
                   <div className="flex flex-wrap gap-3">
                     {driverInfo.phone && (
@@ -523,8 +527,29 @@ export default function MissionView() {
                   )}
                 </div>
               </div>
-            </div>
-          )}
+                <button
+                  onClick={() => setShowAssignDriverModal(true)}
+                  className="mt-4 inline-flex items-center gap-2 text-teal-600 hover:text-teal-700 font-semibold"
+                >
+                  Changer de chauffeur
+                </button>
+              </>
+            ) : (
+              <div className="text-center py-8">
+                <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <UserPlus className="w-10 h-10 text-slate-400" />
+                </div>
+                <p className="text-slate-600 mb-4">Aucun chauffeur assigné</p>
+                <button
+                  onClick={() => setShowAssignDriverModal(true)}
+                  className="inline-flex items-center gap-2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg hover:shadow-teal-500/30 transition"
+                >
+                  <UserPlus className="w-5 h-5" />
+                  Assigner un chauffeur
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="bg-white border border-slate-200 shadow-sm rounded-xl p-6">
             <h2 className="text-xl font-bold mb-4 text-slate-900 flex items-center gap-2">
@@ -927,6 +952,23 @@ export default function MissionView() {
             </form>
           </div>
         </div>
+      )}
+
+      {showAssignDriverModal && mission && (
+        <AssignDriverModal
+          missionId={mission.id}
+          requirements={{
+            pickupLat: mission.pickup_lat || 0,
+            pickupLng: mission.pickup_lng || 0,
+            pickupDate: mission.pickup_date ? new Date(mission.pickup_date) : undefined,
+            requiredLicense: undefined,
+          }}
+          onClose={() => setShowAssignDriverModal(false)}
+          onAssigned={() => {
+            setShowAssignDriverModal(false);
+            loadData();
+          }}
+        />
       )}
     </div>
   );

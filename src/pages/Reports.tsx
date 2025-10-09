@@ -1,56 +1,317 @@
-import { BarChart3, TrendingUp, FileText, Download } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { FileText, Download, Eye, Search, Filter, Calendar, Truck, CheckCircle, AlertCircle, MapPin } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+
+interface Inspection {
+  id: string;
+  mission_id: string;
+  inspection_type: 'pickup' | 'delivery';
+  overall_condition: string;
+  mileage: number;
+  fuel_level: number;
+  has_damages: boolean;
+  damage_description: string;
+  notes: string;
+  pdf_url: string;
+  created_at: string;
+  completed_at: string;
+  missions?: {
+    reference: string;
+    vehicle_brand: string;
+    vehicle_model: string;
+    vehicle_plate: string;
+    pickup_address: string;
+    delivery_address: string;
+  };
+}
 
 export default function Reports() {
+  const { user } = useAuth();
+  const [inspections, setInspections] = useState<Inspection[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+
+  useEffect(() => {
+    loadInspections();
+  }, [user]);
+
+  const loadInspections = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('inspections')
+        .select(`
+          *,
+          missions:mission_id (
+            reference,
+            vehicle_brand,
+            vehicle_model,
+            vehicle_plate,
+            pickup_address,
+            delivery_address
+          )
+        `)
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setInspections(data || []);
+    } catch (error) {
+      console.error('Error loading inspections:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredInspections = inspections.filter((inspection) => {
+    const matchesSearch =
+      inspection.missions?.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inspection.missions?.vehicle_brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inspection.missions?.vehicle_model?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inspection.missions?.vehicle_plate?.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesType = typeFilter === 'all' || inspection.inspection_type === typeFilter;
+
+    return matchesSearch && matchesType;
+  });
+
+  const stats = {
+    total: inspections.length,
+    pickup: inspections.filter((i) => i.inspection_type === 'pickup').length,
+    delivery: inspections.filter((i) => i.inspection_type === 'delivery').length,
+    withDamages: inspections.filter((i) => i.has_damages).length,
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-teal-500"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent drop-shadow-sm mb-2">Rapports</h1>
-        <p className="text-slate-600 text-lg">Analysez vos performances</p>
-      </div>
-
-      <div className="grid md:grid-cols-3 gap-6">
-        <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl shadow-blue-500/20 shadow-depth-lg rounded-2xl hover:shadow-depth-xl transition-all duration-300 p-6 hover:border-teal-500/50 transition cursor-pointer">
-          <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
-            <BarChart3 className="w-6 h-6 text-blue-400" />
-          </div>
-          <h3 className="text-xl font-bold mb-2">Rapport des missions</h3>
-          <p className="text-slate-600 text-sm mb-4">Statistiques détaillées sur vos missions</p>
-          <button className="text-teal-600 hover:text-teal-300 font-semibold text-sm flex items-center gap-2">
-            <Download className="w-4 h-4" />
-            Générer
-          </button>
-        </div>
-
-        <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl shadow-blue-500/20 shadow-depth-lg rounded-2xl hover:shadow-depth-xl transition-all duration-300 p-6 hover:border-teal-500/50 transition cursor-pointer">
-          <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
-            <TrendingUp className="w-6 h-6 text-green-400" />
-          </div>
-          <h3 className="text-xl font-bold mb-2">Rapport financier</h3>
-          <p className="text-slate-600 text-sm mb-4">Analyse de vos revenus et dépenses</p>
-          <button className="text-teal-600 hover:text-teal-300 font-semibold text-sm flex items-center gap-2">
-            <Download className="w-4 h-4" />
-            Générer
-          </button>
-        </div>
-
-        <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl shadow-blue-500/20 shadow-depth-lg rounded-2xl hover:shadow-depth-xl transition-all duration-300 p-6 hover:border-teal-500/50 transition cursor-pointer">
-          <div className="w-12 h-12 bg-violet-500/20 rounded-xl flex items-center justify-center mb-4">
-            <FileText className="w-6 h-6 text-violet-400" />
-          </div>
-          <h3 className="text-xl font-bold mb-2">Rapport personnalisé</h3>
-          <p className="text-slate-600 text-sm mb-4">Créez votre propre rapport</p>
-          <button className="text-teal-600 hover:text-teal-300 font-semibold text-sm flex items-center gap-2">
-            <Download className="w-4 h-4" />
-            Générer
-          </button>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent drop-shadow-sm mb-2">
+            Rapports d'inspection
+          </h1>
+          <p className="text-slate-600 text-lg">Consultez tous vos rapports de contrôle véhicule</p>
         </div>
       </div>
 
-      <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl shadow-blue-500/20 shadow-depth-lg rounded-2xl hover:shadow-depth-xl transition-all duration-300 p-6">
-        <h2 className="text-xl font-bold mb-6">Aperçu des performances</h2>
-        <div className="text-center py-12 text-slate-600 text-lg">
-          <BarChart3 className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-          <p>Les graphiques seront affichés ici</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-slate-600 text-sm">Total</span>
+            <FileText className="w-5 h-5 text-slate-400" />
+          </div>
+          <p className="text-2xl font-bold">{stats.total}</p>
+        </div>
+
+        <div className="backdrop-blur-xl bg-gradient-to-br from-green-500/10 to-emerald-500/10 border border-green-400/30 shadow-xl rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-slate-600 text-sm">Enlèvement</span>
+            <MapPin className="w-5 h-5 text-green-400" />
+          </div>
+          <p className="text-2xl font-bold text-green-600">{stats.pickup}</p>
+        </div>
+
+        <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-400/30 shadow-xl rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-slate-600 text-sm">Livraison</span>
+            <CheckCircle className="w-5 h-5 text-blue-400" />
+          </div>
+          <p className="text-2xl font-bold text-blue-600">{stats.delivery}</p>
+        </div>
+
+        <div className="backdrop-blur-xl bg-gradient-to-br from-orange-500/10 to-red-500/10 border border-orange-400/30 shadow-xl rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-slate-600 text-sm">Avec dommages</span>
+            <AlertCircle className="w-5 h-5 text-orange-400" />
+          </div>
+          <p className="text-2xl font-bold text-orange-600">{stats.withDamages}</p>
+        </div>
+      </div>
+
+      <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl rounded-2xl p-6">
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Rechercher par référence mission, véhicule..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-white/80 border border-slate-200 rounded-lg pl-10 pr-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
+
+          <div className="relative">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="bg-white/80 border border-slate-200 rounded-lg pl-10 pr-8 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 appearance-none"
+            >
+              <option value="all">Tous les types</option>
+              <option value="pickup">Enlèvement</option>
+              <option value="delivery">Livraison</option>
+            </select>
+          </div>
+        </div>
+
+        {filteredInspections.length === 0 ? (
+          <div className="text-center py-12">
+            <FileText className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+            <p className="text-slate-600 mb-4">Aucun rapport d'inspection trouvé</p>
+            <p className="text-sm text-slate-500">
+              Les rapports d'inspection sont générés automatiquement lors de vos missions
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredInspections.map((inspection) => (
+              <div
+                key={inspection.id}
+                className="backdrop-blur-sm bg-white/50 border border-white/60 rounded-xl p-6 hover:bg-white/80 hover:shadow-xl transition"
+              >
+                <div className="flex flex-col lg:flex-row gap-6">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div
+                        className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                          inspection.inspection_type === 'pickup'
+                            ? 'bg-green-500/20 text-green-600'
+                            : 'bg-blue-500/20 text-blue-600'
+                        }`}
+                      >
+                        {inspection.inspection_type === 'pickup' ? (
+                          <MapPin className="w-6 h-6" />
+                        ) : (
+                          <CheckCircle className="w-6 h-6" />
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg text-slate-900">
+                          {inspection.inspection_type === 'pickup' ? 'Inspection Enlèvement' : 'Inspection Livraison'}
+                        </h3>
+                        <p className="text-sm text-slate-600">
+                          Mission: {inspection.missions?.reference || 'N/A'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 mb-4">
+                      <div className="flex items-center gap-2">
+                        <Truck className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-700">
+                          {inspection.missions?.vehicle_brand} {inspection.missions?.vehicle_model}
+                          {inspection.missions?.vehicle_plate && ` • ${inspection.missions.vehicle_plate}`}
+                        </span>
+                      </div>
+
+                      {inspection.mileage && (
+                        <div className="flex items-center gap-4 text-sm text-slate-600">
+                          <span>
+                            <strong>Kilométrage:</strong> {inspection.mileage.toLocaleString('fr-FR')} km
+                          </span>
+                          <span>
+                            <strong>Carburant:</strong> {inspection.fuel_level}%
+                          </span>
+                        </div>
+                      )}
+
+                      {inspection.has_damages && (
+                        <div className="flex items-start gap-2 p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                          <AlertCircle className="w-5 h-5 text-orange-600 mt-0.5" />
+                          <div>
+                            <p className="font-semibold text-orange-800">Dommages constatés</p>
+                            {inspection.damage_description && (
+                              <p className="text-sm text-orange-700 mt-1">{inspection.damage_description}</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {inspection.notes && (
+                        <div className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg">
+                          <strong>Notes:</strong> {inspection.notes}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-sm text-slate-500">
+                      <Calendar className="w-4 h-4" />
+                      <span>
+                        {new Date(inspection.created_at).toLocaleDateString('fr-FR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex lg:flex-col items-center lg:items-end gap-3">
+                    {inspection.has_damages ? (
+                      <span className="px-4 py-2 bg-orange-100 text-orange-700 rounded-lg text-sm font-semibold border border-orange-300">
+                        Avec dommages
+                      </span>
+                    ) : (
+                      <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg text-sm font-semibold border border-green-300">
+                        État correct
+                      </span>
+                    )}
+
+                    <div className="flex gap-2">
+                      <button
+                        className="p-3 bg-slate-100 hover:bg-slate-200 rounded-lg transition text-slate-700"
+                        title="Voir le détail"
+                      >
+                        <Eye className="w-5 h-5" />
+                      </button>
+                      {inspection.pdf_url && (
+                        <button
+                          className="p-3 bg-teal-100 hover:bg-teal-200 rounded-lg transition text-teal-700"
+                          title="Télécharger le PDF"
+                        >
+                          <Download className="w-5 h-5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="backdrop-blur-xl bg-gradient-to-br from-slate-500/5 to-slate-600/5 border border-slate-300/50 rounded-2xl p-6">
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+          <FileText className="w-6 h-6 text-teal-600" />
+          À propos des rapports d'inspection
+        </h2>
+        <div className="space-y-3 text-sm text-slate-600">
+          <p>
+            <strong>Inspection d'enlèvement:</strong> Effectuée au moment de la prise en charge du véhicule. Elle documente l'état initial du véhicule avant transport.
+          </p>
+          <p>
+            <strong>Inspection de livraison:</strong> Réalisée à la remise du véhicule. Elle permet de vérifier que le véhicule est dans le même état qu'au départ.
+          </p>
+          <p>
+            <strong>Rapports PDF:</strong> Chaque inspection peut être exportée en PDF avec photos, signatures et détails complets pour vos dossiers et assurances.
+          </p>
+          <p>
+            <strong>Conservation:</strong> Tous vos rapports sont automatiquement sauvegardés et accessibles à tout moment depuis cette page.
+          </p>
         </div>
       </div>
     </div>

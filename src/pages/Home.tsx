@@ -4,11 +4,10 @@ import ImageCarousel from '../components/ImageCarousel';
 
 import blablacarImg from '../assets/blablacar.png';
 import gemini1Img from '../assets/Gemini_Generated_Image_1hbhq11hbhq11hbh (1).png';
-import gemini3Img from '../assets/Gemini_Generated_Image_3gjvh23gjvh23gjv.png';
 import chatgptImg from '../assets/ChatGPT Image 10 oct. 2025, 00_07_41.png';
 import geminiMImg from '../assets/Gemini_Generated_Image_m3h3srm3h3srm3h3.png';
 
-const carouselImages = [blablacarImg, gemini1Img, gemini3Img, chatgptImg, geminiMImg];
+const carouselImages = [blablacarImg, gemini1Img, chatgptImg, geminiMImg];
 
 export default function Home() {
   return (
@@ -43,7 +42,7 @@ export default function Home() {
       <section className="relative min-h-screen flex items-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <ImageCarousel images={carouselImages} interval={3500} />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-slate-900/80 to-slate-900/90"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/75 via-slate-900/70 to-slate-900/75"></div>
         </div>
 
         <div className="container mx-auto px-6 py-20 relative z-10">

@@ -31,13 +31,14 @@ export default function MissionCreate() {
     pickup_lat: null as number | null,
     pickup_lng: null as number | null,
     pickup_date: '',
-    pickup_contact_id: '',
+    pickup_contact_name: '',
+    pickup_contact_phone: '',
     delivery_address: '',
     delivery_lat: null as number | null,
     delivery_lng: null as number | null,
     delivery_date: '',
-    delivery_contact_id: '',
-    driver_id: '',
+    delivery_contact_name: '',
+    delivery_contact_phone: '',
     price: '',
     notes: '',
   });
@@ -85,13 +86,14 @@ export default function MissionCreate() {
             pickup_lat: formData.pickup_lat,
             pickup_lng: formData.pickup_lng,
             pickup_date: formData.pickup_date || null,
-            pickup_contact_id: formData.pickup_contact_id || null,
+            pickup_contact_name: formData.pickup_contact_name || null,
+            pickup_contact_phone: formData.pickup_contact_phone || null,
             delivery_address: formData.delivery_address,
             delivery_lat: formData.delivery_lat,
             delivery_lng: formData.delivery_lng,
             delivery_date: formData.delivery_date || null,
-            delivery_contact_id: formData.delivery_contact_id || null,
-            driver_id: formData.driver_id || null,
+            delivery_contact_name: formData.delivery_contact_name || null,
+            delivery_contact_phone: formData.delivery_contact_phone || null,
             price: parseFloat(formData.price) || 0,
             notes: formData.notes || null,
             status: 'pending',
@@ -316,21 +318,29 @@ export default function MissionCreate() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Contact de départ
+                    Nom du contact de départ
                   </label>
-                  <select
-                    name="pickup_contact_id"
-                    value={formData.pickup_contact_id}
+                  <input
+                    type="text"
+                    name="pickup_contact_name"
+                    value={formData.pickup_contact_name}
                     onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition cursor-pointer"
-                  >
-                    <option value="">Sélectionner un contact</option>
-                    {contacts.map((contact) => (
-                      <option key={contact.id} value={contact.id}>
-                        {contact.name} ({contact.type})
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Jean Dupont"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Téléphone du contact de départ
+                  </label>
+                  <input
+                    type="tel"
+                    name="pickup_contact_phone"
+                    value={formData.pickup_contact_phone}
+                    onChange={handleChange}
+                    placeholder="06 12 34 56 78"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                  />
                 </div>
               </div>
             </div>
@@ -375,21 +385,29 @@ export default function MissionCreate() {
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Contact d'arrivée
+                    Nom du contact d'arrivée
                   </label>
-                  <select
-                    name="delivery_contact_id"
-                    value={formData.delivery_contact_id}
+                  <input
+                    type="text"
+                    name="delivery_contact_name"
+                    value={formData.delivery_contact_name}
                     onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition cursor-pointer"
-                  >
-                    <option value="">Sélectionner un contact</option>
-                    {contacts.map((contact) => (
-                      <option key={contact.id} value={contact.id}>
-                        {contact.name} ({contact.type})
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Marie Martin"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                    Téléphone du contact d'arrivée
+                  </label>
+                  <input
+                    type="tel"
+                    name="delivery_contact_phone"
+                    value={formData.delivery_contact_phone}
+                    onChange={handleChange}
+                    placeholder="06 98 76 54 32"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                  />
                 </div>
               </div>
             </div>
@@ -404,24 +422,6 @@ export default function MissionCreate() {
                 Détails supplémentaires
               </h2>
               <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Chauffeur
-                  </label>
-                  <select
-                    name="driver_id"
-                    value={formData.driver_id}
-                    onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition cursor-pointer"
-                  >
-                    <option value="">Sélectionner un chauffeur</option>
-                    {contacts.filter(c => c.type === 'driver').map((contact) => (
-                      <option key={contact.id} value={contact.id}>
-                        {contact.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
                     Prix (€)

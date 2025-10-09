@@ -23,6 +23,7 @@ import Shop from './pages/Shop';
 import Admin from './pages/Admin';
 import PublicTracking from './pages/PublicTracking';
 import TrackingList from './pages/TrackingList';
+import TeamMissions from './pages/TeamMissions';
 
 function App() {
   return (
@@ -105,6 +106,17 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <Contacts />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/team"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <TeamMissions />
                 </Layout>
               </ProtectedRoute>
             }

@@ -25,6 +25,7 @@ import PublicTracking from './pages/PublicTracking';
 import TrackingList from './pages/TrackingList';
 import TeamMissions from './pages/TeamMissions';
 import InspectionDeparture from './pages/InspectionDeparture';
+import InspectionArrival from './pages/InspectionArrival';
 
 function App() {
   return (
@@ -128,6 +129,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <InspectionDeparture />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/inspection/arrival/:missionId"
+            element={
+              <ProtectedRoute>
+                <InspectionArrival />
               </ProtectedRoute>
             }
           />

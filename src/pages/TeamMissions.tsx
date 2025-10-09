@@ -483,11 +483,13 @@ export default function TeamMissions() {
 
                     {mission.status === 'in_progress' && (
                       <button
-                        onClick={() => handleCompleteMission(mission.id)}
+                        onClick={() => {
+                          window.location.href = `/inspection/arrival/${mission.id}`;
+                        }}
                         className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:shadow-lg transition text-sm font-semibold"
                       >
                         <CheckCircle className="w-4 h-4" />
-                        Terminer
+                        Inspection d'arrivée
                       </button>
                     )}
 

@@ -1,25 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, MapPin, Truck, Calendar, User, CreditCard, FileText, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, Save, MapPin, Truck, Calendar, FileText, Download, Eye, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import AddressAutocomplete from '../components/AddressAutocomplete';
 
-interface Contact {
-  id: string;
-  name: string;
-  type: string;
-}
-
 export default function MissionCreate() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [contacts, setContacts] = useState<Contact[]>([]);
   const [error, setError] = useState('');
-  const [currentStep, setCurrentStep] = useState(1);
-  const totalSteps = 4;
+  const [showPreview, setShowPreview] = useState(false);
 
   const [formData, setFormData] = useState({
     reference: `MISSION-${Date.now()}`,
@@ -43,25 +35,27 @@ export default function MissionCreate() {
     notes: '',
   });
 
-  useEffect(() => {
-    loadContacts();
-  }, [user]);
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-  const loadContacts = async () => {
-    if (!user) return;
+  const handlePickupAddressSelect = (address: string, lat: number, lng: number) => {
+    setFormData(prev => ({
+      ...prev,
+      pickup_address: address,
+      pickup_lat: lat,
+      pickup_lng: lng,
+    }));
+  };
 
-    try {
-      const { data, error } = await supabase
-        .from('contacts')
-        .select('id, name, type')
-        .eq('user_id', user.id)
-        .order('name');
-
-      if (error) throw error;
-      setContacts(data || []);
-    } catch (error) {
-      console.error('Error loading contacts:', error);
-    }
+  const handleDeliveryAddressSelect = (address: string, lat: number, lng: number) => {
+    setFormData(prev => ({
+      ...prev,
+      delivery_address: address,
+      delivery_lat: lat,
+      delivery_lng: lng,
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -77,18 +71,20 @@ export default function MissionCreate() {
         .insert([
           {
             user_id: user.id,
+            title: `${formData.vehicle_brand} ${formData.vehicle_model}`,
             reference: formData.reference,
+            vehicle_type: formData.vehicle_brand,
             vehicle_brand: formData.vehicle_brand,
             vehicle_model: formData.vehicle_model,
             vehicle_plate: formData.vehicle_plate || null,
             vehicle_vin: formData.vehicle_vin || null,
-            pickup_address: formData.pickup_address,
+            pickup_location: formData.pickup_address,
             pickup_lat: formData.pickup_lat,
             pickup_lng: formData.pickup_lng,
-            pickup_date: formData.pickup_date || null,
+            scheduled_date: formData.pickup_date || null,
             pickup_contact_name: formData.pickup_contact_name || null,
             pickup_contact_phone: formData.pickup_contact_phone || null,
-            delivery_address: formData.delivery_address,
+            delivery_location: formData.delivery_address,
             delivery_lat: formData.delivery_lat,
             delivery_lng: formData.delivery_lng,
             delivery_date: formData.delivery_date || null,
@@ -97,6 +93,7 @@ export default function MissionCreate() {
             price: parseFloat(formData.price) || 0,
             notes: formData.notes || null,
             status: 'pending',
+            priority: 'medium',
           },
         ])
         .select()
@@ -104,398 +101,552 @@ export default function MissionCreate() {
 
       if (error) throw error;
 
-      navigate(`/missions/${data.id}`);
-    } catch (err: any) {
-      setError(err.message || 'Une erreur est survenue');
+      navigate('/team');
+    } catch (error: any) {
+      console.error('Error creating mission:', error);
+      setError(error.message || 'Une erreur est survenue');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const generatePDF = () => {
+    const doc = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            color: #1e293b;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #14b8a6;
+          }
+          .title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #14b8a6;
+            margin-bottom: 10px;
+          }
+          .reference {
+            font-size: 14px;
+            color: #64748b;
+          }
+          .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #14b8a6;
+          }
+          .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #0f172a;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+          .info-row {
+            display: flex;
+            margin-bottom: 12px;
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+          }
+          .info-label {
+            font-weight: bold;
+            color: #475569;
+            width: 200px;
+            flex-shrink: 0;
+          }
+          .info-value {
+            color: #1e293b;
+          }
+          .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-block;
+          }
+          .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #e2e8f0;
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="title">BON DE MISSION</div>
+          <div class="reference">Référence: ${formData.reference}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            🚗 Informations du véhicule
+          </div>
+          <div class="info-row">
+            <span class="info-label">Marque:</span>
+            <span class="info-value">${formData.vehicle_brand || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Modèle:</span>
+            <span class="info-value">${formData.vehicle_model || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Immatriculation:</span>
+            <span class="info-value">${formData.vehicle_plate || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">N° de série (VIN):</span>
+            <span class="info-value">${formData.vehicle_vin || '-'}</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            📍 Point de départ
+          </div>
+          <div class="info-row">
+            <span class="info-label">Adresse:</span>
+            <span class="info-value">${formData.pickup_address || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Date/Heure:</span>
+            <span class="info-value">${formData.pickup_date ? new Date(formData.pickup_date).toLocaleString('fr-FR') : '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Contact:</span>
+            <span class="info-value">${formData.pickup_contact_name || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Téléphone:</span>
+            <span class="info-value">${formData.pickup_contact_phone || '-'}</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            🎯 Point d'arrivée
+          </div>
+          <div class="info-row">
+            <span class="info-label">Adresse:</span>
+            <span class="info-value">${formData.delivery_address || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Date/Heure:</span>
+            <span class="info-value">${formData.delivery_date ? new Date(formData.delivery_date).toLocaleString('fr-FR') : '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Contact:</span>
+            <span class="info-value">${formData.delivery_contact_name || '-'}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Téléphone:</span>
+            <span class="info-value">${formData.delivery_contact_phone || '-'}</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">
+            💰 Informations financières
+          </div>
+          <div class="info-row">
+            <span class="info-label">Prix:</span>
+            <span class="info-value" style="font-size: 20px; font-weight: bold; color: #14b8a6;">
+              ${formData.price || '0'}€
+            </span>
+          </div>
+        </div>
+
+        ${formData.notes ? `
+        <div class="section">
+          <div class="section-title">
+            📝 Notes
+          </div>
+          <div class="info-row">
+            <span class="info-value">${formData.notes}</span>
+          </div>
+        </div>
+        ` : ''}
+
+        <div class="footer">
+          Document généré le ${new Date().toLocaleString('fr-FR')}
+        </div>
+      </body>
+      </html>
+    `;
+    return doc;
   };
 
-  const nextStep = () => {
-    if (currentStep < totalSteps) setCurrentStep(currentStep + 1);
+  const downloadPDF = () => {
+    const html = generatePDF();
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mission-${formData.reference}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
-
-  const prevStep = () => {
-    if (currentStep > 1) setCurrentStep(currentStep - 1);
-  };
-
-  const canProceedToNextStep = () => {
-    switch (currentStep) {
-      case 1:
-        return formData.vehicle_brand && formData.vehicle_model;
-      case 2:
-        return formData.pickup_address;
-      case 3:
-        return formData.delivery_address;
-      case 4:
-        return true;
-      default:
-        return false;
-    }
-  };
-
-  const steps = [
-    { number: 1, title: 'Véhicule', icon: Truck },
-    { number: 2, title: 'Départ', icon: MapPin },
-    { number: 3, title: 'Arrivée', icon: MapPin },
-    { number: 4, title: 'Détails', icon: FileText },
-  ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex items-center gap-4 animate-in slide-in-from-left duration-500">
-        <Link
-          to="/missions"
-          className="p-2 hover:bg-slate-200 rounded-lg transition"
-        >
-          <ArrowLeft className="w-6 h-6 text-slate-700" />
-        </Link>
-        <div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Nouvelle mission</h1>
-          <p className="text-slate-600">Créer une nouvelle mission de convoyage</p>
+    <div className="max-w-7xl mx-auto space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/team"
+            className="p-2 hover:bg-slate-100 rounded-lg transition"
+          >
+            <ArrowLeft className="w-6 h-6" />
+          </Link>
+          <div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+              Créer une mission
+            </h1>
+            <p className="text-slate-600 text-lg">Remplissez les informations de la mission</p>
+          </div>
+        </div>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-all shadow-lg"
+          >
+            <Eye className="w-5 h-5" />
+            Prévisualiser
+          </button>
+          <button
+            type="button"
+            onClick={downloadPDF}
+            className="flex items-center gap-2 px-6 py-3 bg-slate-500 text-white rounded-xl hover:bg-slate-600 transition-all shadow-lg"
+          >
+            <Download className="w-5 h-5" />
+            Télécharger
+          </button>
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-8 shadow-sm animate-in slide-in-from-bottom duration-700">
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              const isCompleted = currentStep > step.number;
-              const isCurrent = currentStep === step.number;
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl">
+          {error}
+        </div>
+      )}
 
-              return (
-                <div key={step.number} className="flex items-center flex-1">
-                  <div className="flex flex-col items-center flex-1">
-                    <div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center font-bold transition-all duration-300 ${
-                        isCompleted
-                          ? 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white scale-110 shadow-lg'
-                          : isCurrent
-                          ? 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white scale-125 shadow-xl ring-4 ring-teal-100'
-                          : 'bg-slate-100 text-slate-400'
-                      }`}
-                    >
-                      {isCompleted ? <Check className="w-6 h-6" /> : <Icon className="w-5 h-5" />}
-                    </div>
-                    <span
-                      className={`text-sm font-medium mt-2 transition-colors ${
-                        isCurrent ? 'text-teal-600' : isCompleted ? 'text-slate-900' : 'text-slate-400'
-                      }`}
-                    >
-                      {step.title}
-                    </span>
-                  </div>
-                  {index < steps.length - 1 && (
-                    <div className={`h-1 flex-1 mx-2 rounded-full transition-all duration-500 ${
-                      isCompleted ? 'bg-gradient-to-r from-teal-500 to-cyan-500' : 'bg-slate-200'
-                    }`} />
-                  )}
-                </div>
-              );
-            })}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-red-500 rounded-xl flex items-center justify-center">
+              <Truck className="w-5 h-5 text-white" />
+            </div>
+            Informations du véhicule
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Référence
+              </label>
+              <input
+                type="text"
+                name="reference"
+                value={formData.reference}
+                onChange={handleChange}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Marque du véhicule
+              </label>
+              <input
+                type="text"
+                name="vehicle_brand"
+                value={formData.vehicle_brand}
+                onChange={handleChange}
+                placeholder="BMW, Mercedes, etc."
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Modèle du véhicule
+              </label>
+              <input
+                type="text"
+                name="vehicle_model"
+                value={formData.vehicle_model}
+                onChange={handleChange}
+                placeholder="Série 3, Classe A, etc."
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Immatriculation
+              </label>
+              <input
+                type="text"
+                name="vehicle_plate"
+                value={formData.vehicle_plate}
+                onChange={handleChange}
+                placeholder="AB-123-CD"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Numéro de série (VIN)
+              </label>
+              <input
+                type="text"
+                name="vehicle_vin"
+                value={formData.vehicle_vin}
+                onChange={handleChange}
+                placeholder="WBADT43452G..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 animate-in slide-in-from-top duration-300">
-              {error}
+        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
+              <MapPin className="w-5 h-5 text-white" />
             </div>
-          )}
-
-          {currentStep === 1 && (
-            <div className="space-y-6 animate-in slide-in-from-right duration-300">
-              <h2 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-                <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-lg flex items-center justify-center">
-                  <Truck className="w-5 h-5 text-white" />
-                </div>
-                Informations du véhicule
-              </h2>
-              <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Marque <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="vehicle_brand"
-                    value={formData.vehicle_brand}
-                    onChange={handleChange}
-                    required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                    placeholder="Renault"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Modèle <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="vehicle_model"
-                    value={formData.vehicle_model}
-                    onChange={handleChange}
-                    required
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                    placeholder="Clio"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Plaque d'immatriculation
-                  </label>
-                  <input
-                    type="text"
-                    name="vehicle_plate"
-                    value={formData.vehicle_plate}
-                    onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                    placeholder="AB-123-CD"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Numéro VIN
-                  </label>
-                  <input
-                    type="text"
-                    name="vehicle_vin"
-                    value={formData.vehicle_vin}
-                    onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                    placeholder="VF1XXXXXXXXXX"
-                  />
-                </div>
-              </div>
+            Point de départ
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Adresse de départ
+              </label>
+              <AddressAutocomplete
+                value={formData.pickup_address}
+                onSelect={handlePickupAddressSelect}
+                placeholder="Rechercher une adresse..."
+              />
             </div>
-          )}
-
-          {currentStep === 2 && (
-            <div className="space-y-6 animate-in slide-in-from-right duration-300">
-              <h2 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-                <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-lg flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-white" />
-                </div>
-                Point de départ
-              </h2>
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="md:col-span-2">
-                  <AddressAutocomplete
-                    label="Adresse de départ"
-                    value={formData.pickup_address}
-                    onChange={(address, lat, lng) => {
-                      setFormData({
-                        ...formData,
-                        pickup_address: address,
-                        pickup_lat: lat || null,
-                        pickup_lng: lng || null,
-                      });
-                    }}
-                    placeholder="123 Rue Example, 75001 Paris"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Date de départ
-                  </label>
-                  <input
-                    type="datetime-local"
-                    name="pickup_date"
-                    value={formData.pickup_date}
-                    onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Nom du contact de départ
-                  </label>
-                  <input
-                    type="text"
-                    name="pickup_contact_name"
-                    value={formData.pickup_contact_name}
-                    onChange={handleChange}
-                    placeholder="Jean Dupont"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Téléphone du contact de départ
-                  </label>
-                  <input
-                    type="tel"
-                    name="pickup_contact_phone"
-                    value={formData.pickup_contact_phone}
-                    onChange={handleChange}
-                    placeholder="06 12 34 56 78"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                  />
-                </div>
-              </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Date de départ
+              </label>
+              <input
+                type="datetime-local"
+                name="pickup_date"
+                value={formData.pickup_date}
+                onChange={handleChange}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
             </div>
-          )}
-
-          {currentStep === 3 && (
-            <div className="space-y-6 animate-in slide-in-from-right duration-300">
-              <h2 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-                <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-rose-500 rounded-lg flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-white" />
-                </div>
-                Point d'arrivée
-              </h2>
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="md:col-span-2">
-                  <AddressAutocomplete
-                    label="Adresse d'arrivée"
-                    value={formData.delivery_address}
-                    onChange={(address, lat, lng) => {
-                      setFormData({
-                        ...formData,
-                        delivery_address: address,
-                        delivery_lat: lat || null,
-                        delivery_lng: lng || null,
-                      });
-                    }}
-                    placeholder="456 Avenue Test, 69001 Lyon"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Date d'arrivée
-                  </label>
-                  <input
-                    type="datetime-local"
-                    name="delivery_date"
-                    value={formData.delivery_date}
-                    onChange={handleChange}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Nom du contact d'arrivée
-                  </label>
-                  <input
-                    type="text"
-                    name="delivery_contact_name"
-                    value={formData.delivery_contact_name}
-                    onChange={handleChange}
-                    placeholder="Marie Martin"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Téléphone du contact d'arrivée
-                  </label>
-                  <input
-                    type="tel"
-                    name="delivery_contact_phone"
-                    value={formData.delivery_contact_phone}
-                    onChange={handleChange}
-                    placeholder="06 98 76 54 32"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                  />
-                </div>
-              </div>
+            <div></div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Nom du contact de départ
+              </label>
+              <input
+                type="text"
+                name="pickup_contact_name"
+                value={formData.pickup_contact_name}
+                onChange={handleChange}
+                placeholder="Jean Dupont"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
             </div>
-          )}
-
-          {currentStep === 4 && (
-            <div className="space-y-6 animate-in slide-in-from-right duration-300">
-              <h2 className="text-2xl font-bold flex items-center gap-3 text-slate-900">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-white" />
-                </div>
-                Détails supplémentaires
-              </h2>
-              <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Prix (€)
-                  </label>
-                  <input
-                    type="number"
-                    name="price"
-                    value={formData.price}
-                    onChange={handleChange}
-                    step="0.01"
-                    min="0"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                    placeholder="0.00"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    Notes
-                  </label>
-                  <textarea
-                    name="notes"
-                    value={formData.notes}
-                    onChange={handleChange}
-                    rows={4}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
-                    placeholder="Instructions particulières..."
-                  />
-                </div>
-              </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Téléphone du contact de départ
+              </label>
+              <input
+                type="tel"
+                name="pickup_contact_phone"
+                value={formData.pickup_contact_phone}
+                onChange={handleChange}
+                placeholder="06 12 34 56 78"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
             </div>
-          )}
+          </div>
+        </div>
 
-          <div className="flex gap-4 pt-6 border-t border-slate-200">
-            {currentStep > 1 && (
-              <button
-                type="button"
-                onClick={prevStep}
-                className="px-6 py-3 bg-slate-200 hover:bg-slate-300 rounded-lg transition font-semibold text-slate-700 flex items-center gap-2"
-              >
-                <ArrowLeft className="w-5 h-5" />
-                Précédent
-              </button>
-            )}
+        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-red-500 to-rose-500 rounded-xl flex items-center justify-center">
+              <MapPin className="w-5 h-5 text-white" />
+            </div>
+            Point d'arrivée
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Adresse d'arrivée
+              </label>
+              <AddressAutocomplete
+                value={formData.delivery_address}
+                onSelect={handleDeliveryAddressSelect}
+                placeholder="Rechercher une adresse..."
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Date d'arrivée
+              </label>
+              <input
+                type="datetime-local"
+                name="delivery_date"
+                value={formData.delivery_date}
+                onChange={handleChange}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div></div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Nom du contact d'arrivée
+              </label>
+              <input
+                type="text"
+                name="delivery_contact_name"
+                value={formData.delivery_contact_name}
+                onChange={handleChange}
+                placeholder="Marie Martin"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Téléphone du contact d'arrivée
+              </label>
+              <input
+                type="tel"
+                name="delivery_contact_phone"
+                value={formData.delivery_contact_phone}
+                onChange={handleChange}
+                placeholder="06 98 76 54 32"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+          </div>
+        </div>
 
-            {currentStep < totalSteps ? (
-              <button
-                type="button"
-                onClick={nextStep}
-                disabled={!canProceedToNextStep()}
-                className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white font-semibold py-3 rounded-lg hover:shadow-xl hover:shadow-teal-500/30 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 flex items-center justify-center gap-2"
-              >
-                Suivant
-                <ArrowRight className="w-5 h-5" />
-              </button>
+        <div className="backdrop-blur-xl bg-white/70 border border-slate-200 rounded-2xl p-6 shadow-xl">
+          <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
+              <FileText className="w-5 h-5 text-white" />
+            </div>
+            Détails supplémentaires
+          </h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Prix (€)
+              </label>
+              <input
+                type="number"
+                name="price"
+                value={formData.price}
+                onChange={handleChange}
+                placeholder="0.00"
+                step="0.01"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Notes
+              </label>
+              <textarea
+                name="notes"
+                value={formData.notes}
+                onChange={handleChange}
+                rows={4}
+                placeholder="Informations complémentaires..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-4">
+          <Link
+            to="/team"
+            className="flex-1 px-6 py-4 border-2 border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition text-center font-semibold"
+          >
+            Annuler
+          </Link>
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 px-6 py-4 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all shadow-lg hover:shadow-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {loading ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                Création...
+              </>
             ) : (
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white font-semibold py-3 rounded-lg hover:shadow-xl hover:shadow-teal-500/30 transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
+              <>
                 <Save className="w-5 h-5" />
-                {loading ? 'Création...' : 'Créer la mission'}
-              </button>
+                Créer la mission
+              </>
             )}
+          </button>
+        </div>
+      </form>
 
-            <Link
-              to="/missions"
-              className="px-6 py-3 bg-slate-200 hover:bg-slate-300 rounded-lg transition font-semibold text-slate-700"
-            >
-              Annuler
-            </Link>
+      {showPreview && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h3 className="text-2xl font-bold text-slate-900">Aperçu de la mission</h3>
+              <button
+                onClick={() => setShowPreview(false)}
+                className="p-2 hover:bg-slate-100 rounded-lg transition"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto p-6">
+              <iframe
+                srcDoc={generatePDF()}
+                className="w-full h-full border-0"
+                style={{ minHeight: '600px' }}
+              />
+            </div>
+            <div className="p-6 border-t flex gap-3">
+              <button
+                onClick={downloadPDF}
+                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-xl hover:from-teal-600 hover:to-cyan-600 transition-all shadow-lg"
+              >
+                <Download className="w-5 h-5" />
+                Télécharger PDF
+              </button>
+              <button
+                onClick={() => setShowPreview(false)}
+                className="flex-1 px-6 py-3 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition"
+              >
+                Fermer
+              </button>
+            </div>
           </div>
-        </form>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

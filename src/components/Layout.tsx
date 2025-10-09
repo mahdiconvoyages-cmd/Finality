@@ -19,7 +19,6 @@ export default function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(true);
   const [sidebarHovered, setSidebarHovered] = useState(false);
-  const [topbarHovered, setTopbarHovered] = useState(false);
   const [firstName, setFirstName] = useState<string>('');
   const [credits, setCredits] = useState<number | null>(null);
 
@@ -31,20 +30,28 @@ export default function Layout({ children }: LayoutProps) {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('first_name, credits')
-        .eq('id', user.id)
-        .maybeSingle();
+      const [profileResult, creditsResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('first_name')
+          .eq('id', user.id)
+          .maybeSingle(),
+        supabase
+          .from('user_credits')
+          .select('credits_balance')
+          .eq('user_id', user.id)
+          .maybeSingle()
+      ]);
 
-      if (error) throw error;
-      if (data) {
-        if (data.first_name) {
-          setFirstName(data.first_name);
-        }
-        if (data.credits !== undefined) {
-          setCredits(data.credits);
-        }
+      if (profileResult.error) throw profileResult.error;
+      if (profileResult.data?.first_name) {
+        setFirstName(profileResult.data.first_name);
+      }
+
+      if (creditsResult.data?.credits_balance !== undefined) {
+        setCredits(creditsResult.data.credits_balance);
+      } else {
+        setCredits(0);
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -212,11 +219,8 @@ export default function Layout({ children }: LayoutProps) {
 
       <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${sidebarPinned ? 'lg:ml-64' : 'lg:ml-0'}`}>
         <header
-          onMouseEnter={() => setTopbarHovered(true)}
-          onMouseLeave={() => setTopbarHovered(false)}
-          className={`backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky z-40 transition-all duration-300 ${
-            sidebarPinned || topbarHovered ? 'top-0' : '-top-24'
-          }`}>
+          className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40"
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <button

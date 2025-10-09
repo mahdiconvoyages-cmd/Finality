@@ -12,8 +12,9 @@ export default function Profile() {
     full_name: '',
     email: user?.email || '',
     phone: '',
-    company: '',
-    address: '',
+    company_name: '',
+    company_siret: '',
+    company_address: '',
   });
 
   useEffect(() => {
@@ -36,8 +37,9 @@ export default function Profile() {
           full_name: data.full_name || '',
           email: data.email || user.email || '',
           phone: data.phone || '',
-          company: data.company || '',
-          address: data.address || '',
+          company_name: data.company_name || '',
+          company_siret: data.company_siret || '',
+          company_address: data.company_address || '',
         });
       }
     } catch (err) {
@@ -187,21 +189,35 @@ export default function Profile() {
                 </label>
                 <input
                   type="text"
-                  name="company"
-                  value={profile.company}
+                  name="company_name"
+                  value={profile.company_name}
                   onChange={handleChange}
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                   placeholder="Mon Entreprise SARL"
                 />
               </div>
 
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  SIRET
+                </label>
+                <input
+                  type="text"
+                  name="company_siret"
+                  value={profile.company_siret}
+                  onChange={handleChange}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                  placeholder="123 456 789 00012"
+                />
+              </div>
+
               <div className="md:col-span-2">
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  Adresse
+                  Adresse entreprise
                 </label>
                 <textarea
-                  name="address"
-                  value={profile.address}
+                  name="company_address"
+                  value={profile.company_address}
                   onChange={handleChange}
                   rows={3}
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"

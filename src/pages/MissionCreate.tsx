@@ -76,11 +76,11 @@ export default function MissionCreate() {
   const canProceedToNextStep = () => {
     switch (currentStep) {
       case 1:
-        return formData.vehicle_brand && formData.vehicle_model;
+        return formData.vehicle_brand.trim() !== '' && formData.vehicle_model.trim() !== '';
       case 2:
-        return formData.pickup_address;
+        return formData.pickup_address.trim() !== '';
       case 3:
-        return formData.delivery_address;
+        return formData.delivery_address.trim() !== '';
       case 4:
         return true;
       default:

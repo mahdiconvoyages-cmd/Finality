@@ -276,7 +276,7 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
 
                   <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <p className="text-sm text-slate-600 mb-1">Kilométrage</p>
-                    <p className="text-2xl font-bold text-slate-900">{currentInspection.mileage_km.toLocaleString()} km</p>
+                    <p className="text-2xl font-bold text-slate-900">{currentInspection.mileage_km?.toLocaleString() || '0'} km</p>
                   </div>
                 </div>
 

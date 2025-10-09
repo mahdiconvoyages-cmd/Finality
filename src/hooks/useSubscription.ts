@@ -39,11 +39,14 @@ export function useSubscription(): SubscriptionStatus {
     try {
       const { data, error } = await supabase
         .from('user_credits')
-        .select('credits_balance, subscription_expires_at')
+        .select('balance, subscription_expires_at')
         .eq('user_id', user!.id)
         .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase request failed', error);
+        throw error;
+      }
 
       if (!data) {
         setStatus({
@@ -68,7 +71,7 @@ export function useSubscription(): SubscriptionStatus {
 
       setStatus({
         hasActiveSubscription,
-        creditsBalance: data.credits_balance || 0,
+        creditsBalance: data.balance || 0,
         expiresAt: data.subscription_expires_at,
         daysRemaining,
         loading: false,

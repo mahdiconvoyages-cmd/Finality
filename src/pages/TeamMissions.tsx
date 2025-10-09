@@ -126,7 +126,10 @@ export default function TeamMissions() {
       .eq('user_id', user!.id)
       .order('assigned_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) {
+      console.error('Error loading data:', error);
+      return;
+    }
     setAssignments(data || []);
   };
 

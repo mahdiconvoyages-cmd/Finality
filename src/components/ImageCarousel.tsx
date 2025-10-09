@@ -22,15 +22,15 @@ export default function ImageCarousel({ images, interval = 3500 }: ImageCarousel
   }, [images.length, interval]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden rounded-2xl">
+    <div className="relative w-full h-full overflow-hidden">
       {images.map((image, index) => (
         <div
           key={index}
-          className={`absolute inset-0 transition-all duration-500 ${
+          className={`absolute inset-0 transition-all duration-1000 ${
             index === currentIndex
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-95'
-          } ${isTransitioning && index === currentIndex ? 'blur-[2px]' : ''}`}
+              ? 'opacity-100 scale-110'
+              : 'opacity-0 scale-100'
+          }`}
         >
           <img
             src={image}
@@ -40,15 +40,15 @@ export default function ImageCarousel({ images, interval = 3500 }: ImageCarousel
         </div>
       ))}
 
-      <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 flex gap-2 z-10">
+      <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex gap-3 z-10">
         {images.map((_, index) => (
           <button
             key={index}
             onClick={() => setCurrentIndex(index)}
-            className={`w-2 h-2 rounded-full transition-all duration-300 ${
+            className={`h-1 rounded-full transition-all duration-300 ${
               index === currentIndex
-                ? 'bg-white w-8'
-                : 'bg-white/40 hover:bg-white/60'
+                ? 'bg-white w-12'
+                : 'bg-white/50 hover:bg-white/70 w-8'
             }`}
             aria-label={`Go to slide ${index + 1}`}
           />

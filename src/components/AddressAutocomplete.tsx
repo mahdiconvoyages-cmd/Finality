@@ -149,6 +149,10 @@ export default function AddressAutocomplete({
             <button
               key={index}
               type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                handleSelectSuggestion(suggestion);
+              }}
               onClick={() => handleSelectSuggestion(suggestion)}
               className="w-full px-4 py-3 text-left hover:bg-slate-50 transition flex items-start gap-3 border-b border-slate-100 last:border-b-0"
             >

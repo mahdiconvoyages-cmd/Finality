@@ -128,7 +128,7 @@ export default function MissionCreate() {
 
       if (error) throw error;
 
-      navigate('/team');
+      navigate('/team-missions');
     } catch (error: any) {
       console.error('Error creating mission:', error);
       setError(error.message || 'Une erreur est survenue');
@@ -566,7 +566,7 @@ export default function MissionCreate() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
-            to="/team"
+            to="/team-missions"
             className="p-2 hover:bg-slate-100 rounded-lg transition"
           >
             <ArrowLeft className="w-6 h-6" />
@@ -633,7 +633,12 @@ export default function MissionCreate() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (currentStep === totalSteps) {
+            handleSubmit(e);
+          }
+        }}>
           <div className="min-h-[400px]">
             {renderStep()}
           </div>

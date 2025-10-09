@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Plus, Search, Download, Eye, Send, FileText, Calendar, Euro, User, X, Check, Clock, AlertCircle, Building2, FileCheck, TrendingUp, ChevronRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import ClientSelector from '../components/ClientSelector';
+import { generateInvoiceHTML, downloadPDF, previewPDF } from '../services/pdfGenerator';
 
 interface Invoice {
   id: string;
@@ -57,6 +59,19 @@ interface CompanyInfo {
   };
 }
 
+interface Client {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  company_name?: string;
+  siret?: string;
+  address?: string;
+  postal_code?: string;
+  city?: string;
+  is_company: boolean;
+}
+
 export default function BillingModern() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'invoices' | 'quotes'>('invoices');
@@ -69,7 +84,8 @@ export default function BillingModern() {
   const [showPreview, setShowPreview] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<Invoice | Quote | null>(null);
   const [showLegalMenu, setShowLegalMenu] = useState(false);
-  const [siretLoading, setSiretLoading] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
 
   const [formData, setFormData] = useState({
     number: `${activeTab === 'invoices' ? 'F' : 'D'}-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`,
@@ -90,7 +106,30 @@ export default function BillingModern() {
 
   useEffect(() => {
     loadDocuments();
+    loadUserProfile();
   }, [user, activeTab]);
+
+  useEffect(() => {
+    if (selectedClient) {
+      setFormData({
+        ...formData,
+        client_name: selectedClient.name,
+        client_email: selectedClient.email || '',
+        client_siret: selectedClient.siret || '',
+        client_address: selectedClient.address ? `${selectedClient.address}\n${selectedClient.postal_code || ''} ${selectedClient.city || ''}`.trim() : '',
+      });
+    }
+  }, [selectedClient]);
+
+  const loadUserProfile = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (data) setUserProfile(data);
+  };
 
   const loadDocuments = async () => {
     if (!user) return;
@@ -272,6 +311,101 @@ export default function BillingModern() {
       payment_terms: 'Paiement à réception de facture',
     });
     setItems([{ description: '', quantity: 1, unit_price: 0, tax_rate: 20, amount: 0 }]);
+    setSelectedClient(null);
+  };
+
+  const handleDownloadPDF = async (doc: Invoice | Quote) => {
+    if (!userProfile) return;
+
+    const isInvoice = 'invoice_number' in doc;
+
+    const table = isInvoice ? 'invoice_items' : 'quote_items';
+    const idField = isInvoice ? 'invoice_id' : 'quote_id';
+
+    const { data: docItems } = await supabase
+      .from(table)
+      .select('*')
+      .eq(idField, doc.id);
+
+    const html = generateInvoiceHTML({
+      number: isInvoice ? doc.invoice_number : doc.quote_number,
+      type: isInvoice ? 'invoice' : 'quote',
+      issueDate: doc.issue_date,
+      dueDate: isInvoice ? (doc as Invoice).due_date : undefined,
+      validUntil: !isInvoice ? (doc as Quote).valid_until : undefined,
+      client: {
+        name: doc.client_name,
+        email: doc.client_email,
+        address: doc.client_address,
+        siret: doc.client_siret,
+      },
+      company: {
+        name: userProfile.company_name || 'FleetCheck',
+        address: userProfile.company_address || '',
+        siret: userProfile.company_siret || '',
+        email: userProfile.email || '',
+        phone: userProfile.phone || '',
+      },
+      items: docItems || [],
+      subtotal: doc.subtotal,
+      taxAmount: doc.tax_amount,
+      total: doc.total,
+      notes: doc.notes,
+      paymentTerms: isInvoice ? (doc as Invoice).payment_terms : undefined,
+    });
+
+    try {
+      await downloadPDF(html, `${isInvoice ? 'facture' : 'devis'}-${isInvoice ? doc.invoice_number : doc.quote_number}.pdf`);
+    } catch (error: any) {
+      alert(error.message);
+    }
+  };
+
+  const handlePreviewPDF = async (doc: Invoice | Quote) => {
+    if (!userProfile) return;
+
+    const isInvoice = 'invoice_number' in doc;
+
+    const table = isInvoice ? 'invoice_items' : 'quote_items';
+    const idField = isInvoice ? 'invoice_id' : 'quote_id';
+
+    const { data: docItems } = await supabase
+      .from(table)
+      .select('*')
+      .eq(idField, doc.id);
+
+    const html = generateInvoiceHTML({
+      number: isInvoice ? doc.invoice_number : doc.quote_number,
+      type: isInvoice ? 'invoice' : 'quote',
+      issueDate: doc.issue_date,
+      dueDate: isInvoice ? (doc as Invoice).due_date : undefined,
+      validUntil: !isInvoice ? (doc as Quote).valid_until : undefined,
+      client: {
+        name: doc.client_name,
+        email: doc.client_email,
+        address: doc.client_address,
+        siret: doc.client_siret,
+      },
+      company: {
+        name: userProfile.company_name || 'FleetCheck',
+        address: userProfile.company_address || '',
+        siret: userProfile.company_siret || '',
+        email: userProfile.email || '',
+        phone: userProfile.phone || '',
+      },
+      items: docItems || [],
+      subtotal: doc.subtotal,
+      taxAmount: doc.tax_amount,
+      total: doc.total,
+      notes: doc.notes,
+      paymentTerms: isInvoice ? (doc as Invoice).payment_terms : undefined,
+    });
+
+    try {
+      previewPDF(html);
+    } catch (error: any) {
+      alert(error.message);
+    }
   };
 
   const handleStatusChange = async (docId: string, newStatus: string) => {
@@ -534,16 +668,17 @@ export default function BillingModern() {
                     <td className="py-4 px-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
-                          onClick={() => {
-                            setSelectedDocument(doc);
-                            setShowPreview(true);
-                          }}
+                          onClick={() => handlePreviewPDF(doc)}
                           className="p-2 hover:bg-slate-200 rounded-lg transition text-slate-600"
                           title="Voir"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button className="p-2 hover:bg-slate-200 rounded-lg transition text-slate-600" title="Télécharger">
+                        <button
+                          onClick={() => handleDownloadPDF(doc)}
+                          className="p-2 hover:bg-slate-200 rounded-lg transition text-slate-600"
+                          title="Télécharger"
+                        >
                           <Download className="w-4 h-4" />
                         </button>
                         {doc.status === 'draft' && (
@@ -603,50 +738,21 @@ export default function BillingModern() {
                   Informations client
                 </h3>
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">SIRET (recherche auto)</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={formData.client_siret}
-                      onChange={(e) => setFormData({ ...formData, client_siret: e.target.value })}
-                      onBlur={(e) => {
-                        if (e.target.value.replace(/\s/g, '').length === 14) {
-                          searchCompanyBySiret(e.target.value);
-                        }
-                      }}
-                      className="flex-1 bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                      placeholder="123 456 789 00012"
-                    />
-                    {siretLoading && <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-teal-500"></div>}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Entrez un SIRET pour remplir automatiquement les informations (API INSEE)
-                  </p>
-                </div>
+                <ClientSelector
+                  onSelect={setSelectedClient}
+                  selectedClient={selectedClient}
+                />
 
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Nom du client *</label>
-                  <input
-                    type="text"
-                    value={formData.client_name}
-                    onChange={(e) => setFormData({ ...formData, client_name: e.target.value })}
-                    required
-                    className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
+                {selectedClient && (
+                  <div className="p-4 bg-teal-50 border border-teal-200 rounded-lg">
+                    <p className="text-sm font-semibold text-teal-900">Client sélectionné</p>
+                    <p className="text-teal-700">{selectedClient.name}</p>
+                    {selectedClient.company_name && <p className="text-sm text-teal-600">{selectedClient.company_name}</p>}
+                    {selectedClient.siret && <p className="text-xs text-teal-600">SIRET: {selectedClient.siret}</p>}
+                  </div>
+                )}
 
                 <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-                    <input
-                      type="email"
-                      value={formData.client_email}
-                      onChange={(e) => setFormData({ ...formData, client_email: e.target.value })}
-                      className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    />
-                  </div>
-
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-2">
                       {activeTab === 'invoices' ? "Date d'échéance" : 'Valide jusqu\'au'}
@@ -663,16 +769,6 @@ export default function BillingModern() {
                       className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Adresse</label>
-                  <textarea
-                    value={formData.client_address}
-                    onChange={(e) => setFormData({ ...formData, client_address: e.target.value })}
-                    rows={2}
-                    className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
                 </div>
               </div>
 

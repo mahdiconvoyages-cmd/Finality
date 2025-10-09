@@ -330,7 +330,7 @@ export default function Dashboard() {
                   <Link
                     key={mission.id}
                     style={{ animationDelay: `${index * 50}ms` }}
-                    to={`/missions/${mission.id}`}
+                    to="/team-missions"
                     className="block backdrop-blur-sm bg-white/50 border border-white/60 rounded-xl p-4 hover:bg-white/80 hover:shadow-xl hover:shadow-slate-400/20 transition-all duration-300 hover:-translate-y-1 animate-in slide-in-from-bottom"
                   >
                     <div className="flex items-center justify-between mb-3">

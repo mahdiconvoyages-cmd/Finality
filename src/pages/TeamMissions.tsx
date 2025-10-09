@@ -438,14 +438,6 @@ export default function TeamMissions() {
                   </div>
 
                   <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-200">
-                    <Link
-                      to={`/missions/${mission.id}`}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition text-sm font-semibold"
-                    >
-                      <Eye className="w-4 h-4" />
-                      Voir
-                    </Link>
-
                     {mission.status === 'pending' && (
                       <>
                         <button
@@ -494,22 +486,13 @@ export default function TeamMissions() {
                     )}
 
                     {mission.status !== 'completed' && (
-                      <>
-                        <Link
-                          to={`/missions/${mission.id}`}
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition text-sm font-semibold"
-                        >
-                          <Edit className="w-4 h-4" />
-                          Modifier
-                        </Link>
-                        <button
-                          onClick={() => handleDeleteMission(mission.id)}
-                          className="inline-flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition text-sm font-semibold"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          Supprimer
-                        </button>
-                      </>
+                      <button
+                        onClick={() => handleDeleteMission(mission.id)}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition text-sm font-semibold"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Supprimer
+                      </button>
                     )}
                   </div>
                 </div>

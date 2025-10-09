@@ -176,11 +176,11 @@ export default function TrackingList() {
                       Voir le tracking
                     </Link>
                     <Link
-                      to={`/missions/${mission.id}`}
+                      to="/team-missions"
                       className="px-6 py-3 bg-slate-100 border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-200 transition flex items-center gap-2"
                     >
                       <Share2 className="w-5 h-5" />
-                      Détails
+                      Missions
                     </Link>
                   </div>
                 </div>

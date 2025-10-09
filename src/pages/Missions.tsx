@@ -260,12 +260,12 @@ export default function Missions() {
         ) : (
           <div className="grid gap-4">
             {filteredMissions.map((mission, index) => (
-              <div
+              <Link
                 key={mission.id}
+                to="/team-missions"
                 style={{ animationDelay: `${index * 50}ms` }}
-                className="backdrop-blur-sm bg-white/50 border border-white/60 rounded-xl p-6 hover:bg-white/80 hover:shadow-depth-xl hover:border-teal-500/50 transition-all duration-300 group hover-lift animate-in slide-in-from-bottom"
+                className="block backdrop-blur-sm bg-white/50 border border-white/60 rounded-xl p-6 hover:bg-white/80 hover:shadow-depth-xl hover:border-teal-500/50 transition-all duration-300 group hover-lift animate-in slide-in-from-bottom"
               >
-                <Link to={`/missions/${mission.id}`} className="block">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                     {mission.vehicle_image_url ? (
@@ -318,7 +318,6 @@ export default function Missions() {
                       )}
                     </div>
                   </div>
-                </Link>
 
                 {mission.status === 'completed' && (
                   <div className="mt-4 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-3">
@@ -339,7 +338,7 @@ export default function Missions() {
                     </button>
                   </div>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         )}

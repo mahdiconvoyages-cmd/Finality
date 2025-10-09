@@ -508,26 +508,125 @@ export function generateInspectionReportHTML(data: InspectionData): string {
 }
 
 export async function downloadInspectionPDF(html: string, filename: string): Promise<void> {
-  const printWindow = window.open('', '_blank');
-  if (!printWindow) {
-    throw new Error('Impossible d\'ouvrir la fenêtre d\'impression. Veuillez autoriser les pop-ups.');
+  // Créer un iframe caché pour l'impression
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position: absolute; width: 0; height: 0; border: none;';
+  document.body.appendChild(iframe);
+
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!iframeDoc) {
+    iframe.remove();
+    throw new Error('Impossible de créer l\'iframe d\'impression');
   }
 
-  printWindow.document.write(html);
-  printWindow.document.close();
+  iframeDoc.open();
+  iframeDoc.write(html);
+  iframeDoc.close();
 
-  printWindow.onload = () => {
-    printWindow.focus();
-    printWindow.print();
+  // Attendre que le contenu soit chargé puis imprimer
+  iframe.onload = () => {
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        // Nettoyer l'iframe après l'impression
+        setTimeout(() => iframe.remove(), 1000);
+      } catch (error) {
+        console.error('Erreur lors de l\'impression:', error);
+        iframe.remove();
+      }
+    }, 250);
   };
 }
 
 export function previewInspectionPDF(html: string): void {
-  const previewWindow = window.open('', '_blank');
-  if (!previewWindow) {
-    throw new Error('Impossible d\'ouvrir la fenêtre de prévisualisation. Veuillez autoriser les pop-ups.');
+  // Créer un modal de prévisualisation dans la page actuelle
+  const modalId = 'pdf-preview-modal';
+
+  // Supprimer le modal existant s'il existe
+  const existingModal = document.getElementById(modalId);
+  if (existingModal) {
+    existingModal.remove();
   }
 
-  previewWindow.document.write(html);
-  previewWindow.document.close();
+  // Créer le nouveau modal
+  const modal = document.createElement('div');
+  modal.id = modalId;
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  `;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = `
+    width: 100%;
+    height: 100%;
+    max-width: 900px;
+    max-height: 90vh;
+    border: none;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  `;
+
+  const closeButton = document.createElement('button');
+  closeButton.innerHTML = '✕';
+  closeButton.style.cssText = `
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    background: white;
+    color: #1e293b;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s;
+    z-index: 10000;
+  `;
+
+  closeButton.onmouseover = () => {
+    closeButton.style.background = '#f1f5f9';
+    closeButton.style.transform = 'scale(1.1)';
+  };
+
+  closeButton.onmouseout = () => {
+    closeButton.style.background = 'white';
+    closeButton.style.transform = 'scale(1)';
+  };
+
+  closeButton.onclick = () => modal.remove();
+
+  // Fermer en cliquant sur le fond
+  modal.onclick = (e) => {
+    if (e.target === modal) {
+      modal.remove();
+    }
+  };
+
+  modal.appendChild(iframe);
+  modal.appendChild(closeButton);
+  document.body.appendChild(modal);
+
+  // Écrire le HTML dans l'iframe
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (iframeDoc) {
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
+  }
 }

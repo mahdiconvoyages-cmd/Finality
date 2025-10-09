@@ -17,8 +17,10 @@ interface VehicleInspection {
   fuel_level: number;
   mileage_km: number;
   notes: string;
-  client_signature: string | null;
-  client_name: string | null;
+  signature_client_departure: string | null;
+  signature_client_departure_name: string | null;
+  signature_client_arrival: string | null;
+  signature_client_arrival_name: string | null;
   keys_count?: number;
   has_vehicle_documents?: boolean;
   has_registration_card?: boolean;
@@ -171,7 +173,7 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100]">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
         <div className="bg-white rounded-2xl p-8">
           <div className="flex items-center gap-3">
             <div className="animate-spin rounded-full h-8 w-8 border-4 border-slate-200 border-t-teal-500"></div>
@@ -184,7 +186,7 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4 overflow-y-auto">
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
         <div className="bg-white rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col my-8">
           <div className="flex items-center justify-between p-6 border-b border-slate-200">
             <div>
@@ -395,14 +397,21 @@ export default function InspectionViewer({ missionId, onClose }: InspectionViewe
                   )}
                 </div>
 
-                {currentInspection.client_signature && (
+                {((activeTab === 'departure' && currentInspection.signature_client_departure) ||
+                  (activeTab === 'arrival' && currentInspection.signature_client_arrival)) && (
                   <div className="backdrop-blur-xl bg-slate-50 border border-slate-200 rounded-xl p-4">
                     <p className="text-sm font-semibold text-slate-700 mb-3">
-                      Signature du client {currentInspection.client_name && `- ${currentInspection.client_name}`}
+                      Signature du client
+                      {activeTab === 'departure' && currentInspection.signature_client_departure_name &&
+                        ` - ${currentInspection.signature_client_departure_name}`}
+                      {activeTab === 'arrival' && currentInspection.signature_client_arrival_name &&
+                        ` - ${currentInspection.signature_client_arrival_name}`}
                     </p>
                     <div className="bg-white border-2 border-slate-300 rounded-lg p-4 inline-block">
                       <img
-                        src={currentInspection.client_signature}
+                        src={activeTab === 'departure' ?
+                          currentInspection.signature_client_departure! :
+                          currentInspection.signature_client_arrival!}
                         alt="Signature"
                         className="h-24"
                       />

@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Check, AlertTriangle, Loader, CheckCircle, X, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Camera, Check, AlertTriangle, Loader, CheckCircle, X, ArrowRight, Key, FileText, CreditCard, Fuel, Droplet } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import SignatureCanvas from '../components/inspection/SignatureCanvas';
+import { offlineInspectionService } from '../services/offlineInspectionService';
 
 interface Mission {
   id: string;
@@ -39,6 +41,14 @@ export default function InspectionDeparture() {
   const [mileage, setMileage] = useState('');
   const [condition, setCondition] = useState('good');
   const [notes, setNotes] = useState('');
+
+  const [keysCount, setKeysCount] = useState(1);
+  const [hasVehicleDocuments, setHasVehicleDocuments] = useState(false);
+  const [hasRegistrationCard, setHasRegistrationCard] = useState(false);
+  const [vehicleIsFull, setVehicleIsFull] = useState(false);
+  const [windshieldCondition, setWindshieldCondition] = useState('bon');
+  const [clientSignature, setClientSignature] = useState('');
+  const [clientName, setClientName] = useState('');
 
   const [photoSteps, setPhotoSteps] = useState<PhotoStep[]>([
     {
@@ -209,12 +219,20 @@ export default function InspectionDeparture() {
         .from('vehicle_inspections')
         .insert({
           mission_id: missionId,
-          user_id: user!.id,
+          inspector_id: user!.id,
           inspection_type: 'departure',
           overall_condition: condition,
           fuel_level: parseInt(fuelLevel) || 50,
           mileage_km: parseInt(mileage) || 0,
           notes,
+          keys_count: keysCount,
+          has_vehicle_documents: hasVehicleDocuments,
+          has_registration_card: hasRegistrationCard,
+          vehicle_is_full: vehicleIsFull,
+          windshield_condition: windshieldCondition,
+          client_signature: clientSignature,
+          client_name: clientName,
+          status: 'completed',
           completed_at: new Date().toISOString(),
         })
         .select()
@@ -381,6 +399,115 @@ export default function InspectionDeparture() {
                   className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-white"
                   rows={4}
                   placeholder="Observations particulières, dommages visibles, etc..."
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6">
+            <h2 className="text-xl font-bold mb-6">Vérifications au départ</h2>
+
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold mb-2 flex items-center gap-2">
+                  <Key className="w-4 h-4" />
+                  Nombre de clés reçues
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={keysCount}
+                  onChange={(e) => setKeysCount(parseInt(e.target.value) || 0)}
+                  className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-white"
+                  placeholder="1"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <label
+                  onClick={() => setHasVehicleDocuments(!hasVehicleDocuments)}
+                  className="flex items-center gap-3 p-4 bg-slate-800/50 border border-slate-600 rounded-xl cursor-pointer hover:bg-slate-700/50 transition"
+                >
+                  <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${hasVehicleDocuments ? 'bg-teal-500 border-teal-500' : 'border-slate-500'}`}>
+                    {hasVehicleDocuments && <Check className="w-4 h-4 text-white" />}
+                  </div>
+                  <FileText className="w-5 h-5 text-teal-400" />
+                  <span className="font-semibold">Documents de bord présents</span>
+                </label>
+
+                <label
+                  onClick={() => setHasRegistrationCard(!hasRegistrationCard)}
+                  className="flex items-center gap-3 p-4 bg-slate-800/50 border border-slate-600 rounded-xl cursor-pointer hover:bg-slate-700/50 transition"
+                >
+                  <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${hasRegistrationCard ? 'bg-teal-500 border-teal-500' : 'border-slate-500'}`}>
+                    {hasRegistrationCard && <Check className="w-4 h-4 text-white" />}
+                  </div>
+                  <CreditCard className="w-5 h-5 text-teal-400" />
+                  <span className="font-semibold">Carte grise présente</span>
+                </label>
+
+                <label
+                  onClick={() => setVehicleIsFull(!vehicleIsFull)}
+                  className="flex items-center gap-3 p-4 bg-slate-800/50 border border-slate-600 rounded-xl cursor-pointer hover:bg-slate-700/50 transition"
+                >
+                  <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${vehicleIsFull ? 'bg-teal-500 border-teal-500' : 'border-slate-500'}`}>
+                    {vehicleIsFull && <Check className="w-4 h-4 text-white" />}
+                  </div>
+                  <Fuel className="w-5 h-5 text-teal-400" />
+                  <span className="font-semibold">Véhicule plein</span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold mb-3 flex items-center gap-2">
+                  <Droplet className="w-4 h-4" />
+                  État du pare-brise
+                </label>
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { value: 'bon', label: 'Bon' },
+                    { value: 'impact', label: 'Impact' },
+                    { value: 'fissure', label: 'Fissuré' },
+                  ].map((item) => (
+                    <button
+                      key={item.value}
+                      onClick={() => setWindshieldCondition(item.value)}
+                      className={`px-4 py-3 rounded-xl border-2 font-semibold transition-all ${
+                        windshieldCondition === item.value
+                          ? 'bg-teal-500 border-teal-400 text-white scale-105'
+                          : 'bg-slate-800/50 border-slate-600 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-6">
+            <h2 className="text-xl font-bold mb-6">Signature du client</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  Nom complet du client
+                </label>
+                <input
+                  type="text"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-white"
+                  placeholder="Jean Dupont"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold mb-2">
+                  Signature
+                </label>
+                <SignatureCanvas
+                  value={clientSignature}
+                  onChange={setClientSignature}
                 />
               </div>
             </div>

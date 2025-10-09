@@ -2,14 +2,17 @@ import { useRef, useState, useEffect } from 'react';
 import { X, Check } from 'lucide-react';
 
 interface SignatureCanvasProps {
-  onSave: (signature: string) => void;
+  value?: string;
+  onChange?: (signature: string) => void;
+  onSave?: (signature: string) => void;
   onCancel?: () => void;
 }
 
-export default function SignatureCanvas({ onSave, onCancel }: SignatureCanvasProps) {
+export default function SignatureCanvas({ value, onChange, onSave, onCancel }: SignatureCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
+  const [hasSignature, setHasSignature] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -18,13 +21,24 @@ export default function SignatureCanvas({ onSave, onCancel }: SignatureCanvasPro
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (value && !hasSignature) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setIsEmpty(false);
+        setHasSignature(true);
+      };
+      img.src = value;
+    } else if (!value && !hasSignature) {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-  }, []);
+  }, [value, hasSignature]);
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -75,6 +89,11 @@ export default function SignatureCanvas({ onSave, onCancel }: SignatureCanvasPro
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     setIsEmpty(true);
+    setHasSignature(false);
+
+    if (onChange) {
+      onChange('');
+    }
   };
 
   const saveSignature = () => {
@@ -82,19 +101,25 @@ export default function SignatureCanvas({ onSave, onCancel }: SignatureCanvasPro
     if (!canvas || isEmpty) return;
 
     const dataUrl = canvas.toDataURL('image/png');
-    onSave(dataUrl);
+
+    if (onChange) {
+      onChange(dataUrl);
+      setHasSignature(true);
+    }
+
+    if (onSave) {
+      onSave(dataUrl);
+    }
   };
 
   return (
-    <div className="backdrop-blur-xl bg-white/50 border border-white/40 shadow-depth-lg rounded-2xl p-6">
-      <h3 className="text-xl font-bold text-slate-800 mb-4">Signature</h3>
-
-      <div className="border-2 border-dashed border-white/60 rounded-xl overflow-hidden mb-4">
+    <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-xl p-4">
+      <div className="border-2 border-dashed border-slate-600 rounded-lg overflow-hidden mb-4 bg-white">
         <canvas
           ref={canvasRef}
           width={600}
           height={200}
-          className="w-full touch-none cursor-crosshair bg-white"
+          className="w-full touch-none cursor-crosshair"
           onMouseDown={startDrawing}
           onMouseMove={draw}
           onMouseUp={stopDrawing}
@@ -105,16 +130,25 @@ export default function SignatureCanvas({ onSave, onCancel }: SignatureCanvasPro
         />
       </div>
 
+      {hasSignature && (
+        <div className="mb-3 flex items-center gap-2 text-sm text-green-400">
+          <Check className="w-4 h-4" />
+          <span>Signature enregistrée</span>
+        </div>
+      )}
+
       <div className="flex gap-3">
         <button
+          type="button"
           onClick={clearCanvas}
-          className="flex-1 px-4 py-3 rounded-xl backdrop-blur-sm bg-white/70 hover:bg-white/90 border border-white/40 text-slate-700 font-semibold transition-all flex items-center justify-center gap-2 shadow-lg"
+          className="flex-1 px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold transition-all flex items-center justify-center gap-2"
         >
           <X className="w-5 h-5" />
           Effacer
         </button>
         {onCancel && (
           <button
+            type="button"
             onClick={onCancel}
             className="flex-1 px-4 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold transition-all"
           >
@@ -122,12 +156,13 @@ export default function SignatureCanvas({ onSave, onCancel }: SignatureCanvasPro
           </button>
         )}
         <button
+          type="button"
           onClick={saveSignature}
           disabled={isEmpty}
-          className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-teal-500/50"
+          className="flex-1 px-4 py-3 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:shadow-lg"
         >
           <Check className="w-5 h-5" />
-          Valider
+          {onChange ? 'Enregistrer' : 'Valider'}
         </button>
       </div>
     </div>

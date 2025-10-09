@@ -265,11 +265,12 @@ export default function InspectionArrival() {
     try {
       const inspectionData: any = {
         mission_id: missionId,
-        user_id: user!.id,
+        inspector_id: user!.id,
         inspection_type: 'arrival',
         notes,
-        signature_client_arrival: clientSignature,
-        signature_client_arrival_name: clientName,
+        client_signature: clientSignature,
+        client_name: clientName,
+        status: 'completed',
         completed_at: new Date().toISOString(),
       };
 

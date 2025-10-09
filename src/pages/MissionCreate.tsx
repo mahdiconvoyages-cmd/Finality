@@ -31,7 +31,6 @@ export default function MissionCreate() {
     delivery_date: '',
     delivery_contact_name: '',
     delivery_contact_phone: '',
-    price: '',
     notes: '',
   });
 
@@ -90,7 +89,6 @@ export default function MissionCreate() {
             delivery_date: formData.delivery_date || null,
             delivery_contact_name: formData.delivery_contact_name || null,
             delivery_contact_phone: formData.delivery_contact_phone || null,
-            price: parseFloat(formData.price) || 0,
             notes: formData.notes || null,
             status: 'pending',
             priority: 'medium',
@@ -255,18 +253,6 @@ export default function MissionCreate() {
           <div class="info-row">
             <span class="info-label">Téléphone:</span>
             <span class="info-value">${formData.delivery_contact_phone || '-'}</span>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="section-title">
-            💰 Informations financières
-          </div>
-          <div class="info-row">
-            <span class="info-label">Prix:</span>
-            <span class="info-value" style="font-size: 20px; font-weight: bold; color: #14b8a6;">
-              ${formData.price || '0'}€
-            </span>
           </div>
         </div>
 
@@ -552,22 +538,8 @@ export default function MissionCreate() {
             </div>
             Détails supplémentaires
           </h2>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-1 gap-6">
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">
-                Prix (€)
-              </label>
-              <input
-                type="number"
-                name="price"
-                value={formData.price}
-                onChange={handleChange}
-                placeholder="0.00"
-                step="0.01"
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-            <div className="md:col-span-2">
               <label className="block text-sm font-semibold text-slate-700 mb-2">
                 Notes
               </label>

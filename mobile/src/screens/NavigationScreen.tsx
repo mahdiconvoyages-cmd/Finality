@@ -254,7 +254,7 @@ export default function NavigationScreen({ route, navigation }: Props) {
   };
 
   const generateShareLink = (sessionId: string) => {
-    const link = `https://fleetcheck.app/tracking/${sessionId}`;
+    const link = `https://xcrackz.app/tracking/${sessionId}`;
     setShareLink(link);
   };
 

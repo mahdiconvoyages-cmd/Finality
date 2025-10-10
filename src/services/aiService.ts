@@ -46,7 +46,7 @@ export async function sendAIMessage(
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': window.location.origin,
-        'X-Title': 'FleetCheck AI Assistant',
+        'X-Title': 'xcrackz AI Assistant',
       }
     };
 
@@ -105,13 +105,13 @@ export async function sendAIMessage(
   }
 }
 
-// Assistant conversationnel pour FleetCheck
-export async function askFleetCheckAssistant(
+// Assistant conversationnel pour xcrackz
+export async function askXcrackzAssistant(
   userQuestion: string,
   context?: any,
   conversationHistory?: AIMessage[]
 ): Promise<string> {
-  const systemPrompt = `Tu es l'assistant IA de FleetCheck, une plateforme de gestion de flotte de véhicules.
+  const systemPrompt = `Tu es l'assistant IA de xcrackz, une plateforme de gestion de flotte de véhicules.
 
 🎯 TES COMPÉTENCES:
 - Gestion de missions de transport
@@ -158,7 +158,7 @@ export async function analyzeIntent(userInput: string): Promise<{
   confidence: number;
   action?: string;
 }> {
-  const systemPrompt = `Tu es un système d'analyse d'intentions pour FleetCheck.
+  const systemPrompt = `Tu es un système d'analyse d'intentions pour xcrackz.
 
 INTENTIONS POSSIBLES:
 - create_mission: Créer une nouvelle mission

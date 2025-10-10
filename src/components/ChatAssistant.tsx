@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { MessageCircle, Send, X, Trash2, Plus, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { askFleetCheckAssistant, analyzeIntent, AIMessage } from '../services/aiService';
+import { askXcrackzAssistant, analyzeIntent, AIMessage } from '../services/aiService';
 import { useNavigate } from 'react-router-dom';
 
 interface Conversation {
@@ -245,7 +245,7 @@ export default function ChatAssistant() {
       }
 
       // Obtenir réponse IA
-      const response = await askFleetCheckAssistant(userMessage, {}, messages);
+      const response = await askXcrackzAssistant(userMessage, {}, messages);
       const assistantMsg: AIMessage = { role: 'assistant', content: response };
       setMessages(prev => [...prev, assistantMsg]);
 
@@ -333,7 +333,7 @@ export default function ChatAssistant() {
             <Sparkles className="w-5 h-5" />
             xCrackz Agent
           </h3>
-          <p className="text-xs opacity-90">Assistant IA FleetCheck</p>
+          <p className="text-xs opacity-90">Assistant IA xcrackz</p>
         </div>
         <div className="flex items-center gap-2">
           <button

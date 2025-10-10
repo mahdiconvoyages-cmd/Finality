@@ -325,7 +325,7 @@ export function generateInvoiceHTML(data: InvoiceData): string {
         <p>${data.number}</p>
       </div>
       <div class="header-right">
-        <div class="logo">FleetCheck</div>
+        <div class="logo">xcrackz</div>
         <div class="company-info">
           ${data.company.name}<br>
           ${data.company.address ? data.company.address.replace(/\n/g, '<br>') : ''}<br>

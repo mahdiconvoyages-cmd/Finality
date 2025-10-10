@@ -22,7 +22,6 @@ export default function Layout({ children }: LayoutProps) {
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [forceHide, setForceHide] = useState(false);
   const [firstName, setFirstName] = useState<string>('');
-  const [credits, setCredits] = useState<number | null>(null);
 
   useEffect(() => {
     loadUserProfile();
@@ -32,28 +31,15 @@ export default function Layout({ children }: LayoutProps) {
     if (!user) return;
 
     try {
-      const [profileResult, creditsResult] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('first_name')
-          .eq('id', user.id)
-          .maybeSingle(),
-        supabase
-          .from('user_credits')
-          .select('balance')
-          .eq('user_id', user.id)
-          .maybeSingle()
-      ]);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('first_name')
+        .eq('id', user.id)
+        .maybeSingle();
 
-      if (profileResult.error) throw profileResult.error;
-      if (profileResult.data?.first_name) {
-        setFirstName(profileResult.data.first_name);
-      }
-
-      if (creditsResult.data?.balance !== undefined) {
-        setCredits(creditsResult.data.balance);
-      } else {
-        setCredits(0);
+      if (error) throw error;
+      if (data?.first_name) {
+        setFirstName(data.first_name);
       }
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -233,7 +219,7 @@ export default function Layout({ children }: LayoutProps) {
 
       <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${sidebarPinned ? 'lg:ml-64' : 'lg:ml-0'}`}>
         <header
-          className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-4 lg:p-6 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40"
+          className="backdrop-blur-2xl bg-gradient-to-r from-slate-900/50 via-slate-800/55 to-teal-900/50 border-b border-teal-400/20 p-3 lg:p-4 shadow-depth-xl shadow-teal-500/10 sticky top-0 z-40"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -256,25 +242,15 @@ export default function Layout({ children }: LayoutProps) {
 
             <div className="flex-1 lg:flex-none"></div>
 
-            <div className="flex items-center gap-4">
-              {credits !== null && (
-                <div className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl backdrop-blur-md bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border border-yellow-400/30 shadow-lg">
-                  <span className="text-2xl">💰</span>
-                  <div className="text-right">
-                    <p className="text-[10px] text-yellow-300 uppercase tracking-wider font-bold">Crédits</p>
-                    <p className="text-lg font-black text-yellow-400 leading-none">{credits}</p>
-                  </div>
-                </div>
-              )}
-              <div className="hidden sm:flex items-center gap-3 px-4 py-2 rounded-xl backdrop-blur-md bg-white/10 border border-white/20 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg backdrop-blur-md bg-white/10 border border-white/20">
                 <div className="text-right">
-                  <p className="text-[10px] text-teal-300 uppercase tracking-wider font-bold">Connecté</p>
-                  <p className="text-sm font-black text-white leading-none">{firstName || 'Utilisateur'}</p>
+                  <p className="text-xs font-semibold text-white leading-none">{firstName || 'Utilisateur'}</p>
                 </div>
               </div>
               <Link
                 to="/profile"
-                className="w-12 h-12 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center text-white font-black text-lg hover:shadow-glow-teal transition-all hover:scale-110 shadow-depth border-2 border-white/30 hover:border-white/50"
+                className="w-10 h-10 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center text-white font-bold text-sm hover:shadow-glow-teal transition-all hover:scale-105 shadow-lg border-2 border-white/30 hover:border-white/50"
               >
                 {firstName ? firstName.charAt(0).toUpperCase() : user?.email?.charAt(0).toUpperCase() || 'U'}
               </Link>

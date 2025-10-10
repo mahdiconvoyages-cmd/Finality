@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Truck, Users, FileText, TrendingUp, Calendar, AlertCircle, CheckCircle, Clock, DollarSign, MapPin, ArrowUpRight, ArrowDownRight, Activity, Sparkles, Target, Zap, CloudRain } from 'lucide-react';
+import { Truck, Users, FileText, TrendingUp, Calendar, AlertCircle, CheckCircle, DollarSign, MapPin, ArrowUpRight, ArrowDownRight, Activity, Sparkles, Target, Zap } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { getCurrentWeather, WeatherData } from '../services/weather';
+import PlanCreditsCard from '../components/PlanCreditsCard';
+import WeatherTimeCard from '../components/WeatherTimeCard';
 
 interface DashboardStats {
   totalMissions: number;
@@ -53,53 +54,17 @@ export default function Dashboard() {
   const [recentMissions, setRecentMissions] = useState<RecentMission[]>([]);
   const [monthlyData, setMonthlyData] = useState<MonthlyData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [weather, setWeather] = useState<WeatherData | null>(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
     loadDashboardData();
-    loadWeather();
-
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    return () => clearInterval(timer);
   }, [user]);
-
-  const loadWeather = async () => {
-    if ('geolocation' in navigator) {
-      try {
-        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 5000,
-            maximumAge: 0
-          });
-        });
-
-        const { latitude, longitude } = position.coords;
-        console.log('📍 Localisation détectée:', { latitude, longitude });
-        const weatherData = await getCurrentWeather(latitude, longitude);
-        setWeather(weatherData);
-      } catch (error) {
-        console.warn('⚠️ Géolocalisation refusée ou indisponible, utilisation de Paris par défaut');
-        const weatherData = await getCurrentWeather();
-        setWeather(weatherData);
-      }
-    } else {
-      console.warn('⚠️ Géolocalisation non supportée');
-      const weatherData = await getCurrentWeather();
-      setWeather(weatherData);
-    }
-  };
 
   const loadDashboardData = async () => {
     if (!user) return;
 
     try {
       const [missionsRes, contactsRes, invoicesRes, recentMissionsRes] = await Promise.all([
-        supabase.from('missions').select('status, price, created_at', { count: 'exact' }).eq('user_id', user.id),
+        supabase.from('missions').select('status, price, created_at, company_commission, bonus_amount', { count: 'exact' }).eq('user_id', user.id),
         supabase.from('contacts').select('id', { count: 'exact' }).eq('user_id', user.id),
         supabase.from('invoices').select('status, total', { count: 'exact' }).eq('user_id', user.id),
         supabase
@@ -119,7 +84,7 @@ export default function Dashboard() {
 
       const totalRevenue = missions
         .filter((m) => m.status === 'completed')
-        .reduce((sum, m) => sum + (m.price || 0), 0);
+        .reduce((sum, m) => sum + (m.company_commission || 0) + (m.bonus_amount || 0), 0);
 
       const currentMonth = new Date().getMonth();
       const currentYear = new Date().getFullYear();
@@ -130,7 +95,7 @@ export default function Dashboard() {
 
       const monthlyRevenue = monthlyMissions
         .filter((m) => m.status === 'completed')
-        .reduce((sum, m) => sum + (m.price || 0), 0);
+        .reduce((sum, m) => sum + (m.company_commission || 0) + (m.bonus_amount || 0), 0);
 
       const avgPrice = completedCount > 0 ? totalRevenue / completedCount : 0;
 
@@ -145,7 +110,7 @@ export default function Dashboard() {
         });
         const revenue = monthMissions
           .filter((m) => m.status === 'completed')
-          .reduce((sum, m) => sum + (m.price || 0), 0);
+          .reduce((sum, m) => sum + (m.company_commission || 0) + (m.bonus_amount || 0), 0);
         last6Months.push({
           month,
           missions: monthMissions.length,
@@ -231,20 +196,7 @@ export default function Dashboard() {
           trend={stats.monthlyRevenue > 0 ? '+12%' : ''}
         />
 
-        <div className="backdrop-blur-xl bg-gradient-to-br from-sky-500/20 to-blue-500/20 border border-sky-400/30 shadow-xl rounded-2xl p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
-          <div className="w-14 h-14 bg-gradient-to-br from-sky-500 to-blue-500 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg">
-            <Clock className="w-6 h-6 text-white" />
-          </div>
-          <p className="text-slate-600 text-sm font-semibold mb-2">Heure actuelle</p>
-          <div className="flex flex-col gap-1">
-            <p className="text-3xl font-black text-slate-800 tabular-nums">
-              {currentTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            </p>
-            <p className="text-xs text-slate-600 font-semibold">
-              {currentTime.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
-            </p>
-          </div>
-        </div>
+        <PlanCreditsCard />
 
         <StatCard
           icon={<DollarSign className="w-6 h-6" />}
@@ -256,24 +208,7 @@ export default function Dashboard() {
           trend="+15%"
         />
 
-        <div className="backdrop-blur-xl bg-gradient-to-br from-cyan-500/20 to-teal-500/20 border border-cyan-400/30 shadow-xl rounded-2xl p-6 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group">
-          <div className="w-14 h-14 bg-gradient-to-br from-cyan-500 to-teal-500 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 shadow-lg">
-            {weather ? (
-              <span className="text-3xl">{weather.icon}</span>
-            ) : (
-              <CloudRain className="w-6 h-6 text-white" />
-            )}
-          </div>
-          <p className="text-slate-600 text-sm font-semibold mb-2">Météo locale</p>
-          {weather ? (
-            <div className="flex flex-col gap-1">
-              <p className="text-3xl font-black text-slate-800">{weather.temperature}°C</p>
-              <p className="text-xs text-slate-600 font-semibold">{weather.description}</p>
-            </div>
-          ) : (
-            <p className="text-lg text-slate-600">Chargement...</p>
-          )}
-        </div>
+        <WeatherTimeCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

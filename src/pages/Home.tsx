@@ -202,40 +202,109 @@ export default function Home() {
       </section>
 
       <section className="container mx-auto px-6 py-20">
-        <h3 className="text-3xl md:text-4xl font-bold text-center mb-12">Tarifs simples et transparents</h3>
-        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+        <h3 className="text-3xl md:text-4xl font-bold text-center mb-4">Tarifs simples et transparents</h3>
+        <p className="text-center text-slate-400 mb-12 max-w-2xl mx-auto">
+          Tous les plans incluent : Facturation & Devis illimités · Scan de documents · Support · Renouvellement tous les 30 jours
+        </p>
+        <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-6 max-w-7xl mx-auto">
           <PricingCard
-            title="Gratuit"
-            price="0€"
+            title="Starter"
+            price="9,99€"
             period="/mois"
             features={[
-              '10 missions/mois',
-              'Gestion basique',
-              '1 utilisateur'
+              '10 crédits/mois',
+              '10 missions max',
+              '1 utilisateur',
+              'Support email'
             ]}
           />
           <PricingCard
-            title="Pro"
-            price="29€"
+            title="Basic"
+            price="19,99€"
             period="/mois"
-            popular
             features={[
-              'Missions illimitées',
-              'Toutes les fonctionnalités',
-              '5 utilisateurs',
+              '25 crédits/mois',
+              '25 missions max',
+              '2 utilisateurs',
+              'Covoiturage',
               'Support prioritaire'
             ]}
           />
           <PricingCard
-            title="Entreprise"
-            price="Sur devis"
+            title="Pro"
+            price="49,99€"
+            period="/mois"
+            popular
             features={[
-              'Utilisateurs illimités',
-              'API personnalisée',
-              'Formation équipe',
-              'Support dédié'
+              '100 crédits/mois',
+              '100 missions max',
+              '5 utilisateurs',
+              'Tracking GPS GRATUIT',
+              'Covoiturage',
+              'Support 24/7'
             ]}
           />
+          <PricingCard
+            title="Business"
+            price="79,99€"
+            period="/mois"
+            features={[
+              '500 crédits/mois',
+              '500 missions max',
+              '10 utilisateurs',
+              'Tracking GPS GRATUIT',
+              'API incluse',
+              'Support dédié 24/7'
+            ]}
+          />
+          <PricingCard
+            title="Enterprise"
+            price="119,99€"
+            period="/mois"
+            features={[
+              '1500 crédits/mois',
+              '1500 missions max',
+              'Utilisateurs illimités',
+              'Tracking GPS GRATUIT',
+              'API personnalisée',
+              'Formation équipe',
+              'Account manager'
+            ]}
+          />
+        </div>
+        <div className="mt-12 max-w-4xl mx-auto">
+          <div className="bg-blue-500/10 backdrop-blur-xl border border-blue-500/30 rounded-2xl p-6">
+            <h4 className="text-xl font-bold mb-4 text-center">Coûts des fonctionnalités en crédits</h4>
+            <div className="grid md:grid-cols-2 gap-4 text-sm">
+              <div className="flex items-center justify-between bg-white/5 rounded-lg p-3">
+                <span className="text-slate-300">Création de mission</span>
+                <span className="font-bold text-teal-400">1 crédit</span>
+              </div>
+              <div className="flex items-center justify-between bg-white/5 rounded-lg p-3">
+                <span className="text-slate-300">Inspection véhicule</span>
+                <span className="font-bold text-green-400">GRATUIT</span>
+              </div>
+              <div className="flex items-center justify-between bg-white/5 rounded-lg p-3">
+                <span className="text-slate-300">Tracking GPS (par position)</span>
+                <span className="font-bold text-teal-400">1 crédit <span className="text-xs text-slate-400">(Gratuit Pro+)</span></span>
+              </div>
+              <div className="flex items-center justify-between bg-white/5 rounded-lg p-3">
+                <span className="text-slate-300">Publier trajet covoiturage</span>
+                <span className="font-bold text-teal-400">2 crédits</span>
+              </div>
+              <div className="flex items-center justify-between bg-white/5 rounded-lg p-3">
+                <span className="text-slate-300">Réserver covoiturage</span>
+                <span className="font-bold text-teal-400">2 crédits</span>
+              </div>
+              <div className="flex items-center justify-between bg-white/5 rounded-lg p-3">
+                <span className="text-slate-300">Facturation & Scan</span>
+                <span className="font-bold text-green-400">GRATUIT</span>
+              </div>
+            </div>
+            <p className="text-center text-slate-400 text-xs mt-4">
+              💰 Économisez 20% avec l'abonnement annuel
+            </p>
+          </div>
         </div>
       </section>
 

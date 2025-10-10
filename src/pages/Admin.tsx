@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift } from 'lucide-react';
+import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift, AlertTriangle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 interface Statistics {
@@ -337,10 +338,21 @@ export default function Admin() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="animate-in slide-in-from-left duration-500">
-        <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
-          Administration
-        </h1>
-        <p className="text-slate-600 text-lg">Gestion complète de la plateforme</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
+              Administration
+            </h1>
+            <p className="text-slate-600 text-lg">Gestion complète de la plateforme</p>
+          </div>
+          <Link
+            to="/admin/security"
+            className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-red-500 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg transition"
+          >
+            <AlertTriangle className="w-5 h-5" />
+            Sécurité des comptes
+          </Link>
+        </div>
       </div>
 
       <div className="flex gap-4 border-b border-slate-200">

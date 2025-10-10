@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { UserPlus, Chrome } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import { accountVerificationService } from '../services/accountVerification';
 
 export default function Register() {
   const [firstName, setFirstName] = useState('');
@@ -39,12 +40,42 @@ export default function Register() {
     setLoading(true);
 
     try {
+      const existingUser = await accountVerificationService.checkExistingUser(email, phone);
+
+      if (existingUser.exists) {
+        const errorMsg = accountVerificationService.getErrorMessage(existingUser.matchedBy);
+        setError(errorMsg);
+
+        await accountVerificationService.logAccountCreationAttempt(
+          email,
+          phone,
+          false,
+          errorMsg,
+          true,
+          existingUser.userId || undefined
+        );
+
+        await accountVerificationService.detectSuspiciousBehavior(email, phone);
+
+        setLoading(false);
+        return;
+      }
+
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
       });
 
-      if (authError) throw authError;
+      if (authError) {
+        await accountVerificationService.logAccountCreationAttempt(
+          email,
+          phone,
+          false,
+          authError.message,
+          false
+        );
+        throw authError;
+      }
 
       if (authData.user) {
         const { error: profileError } = await supabase
@@ -63,7 +94,16 @@ export default function Register() {
             },
           ]);
 
-        if (profileError) throw profileError;
+        if (profileError) {
+          await accountVerificationService.logAccountCreationAttempt(
+            email,
+            phone,
+            false,
+            profileError.message,
+            false
+          );
+          throw profileError;
+        }
 
         if (isDriver) {
           const { error: contactError } = await supabase
@@ -85,6 +125,14 @@ export default function Register() {
 
           if (contactError) throw contactError;
         }
+
+        await accountVerificationService.logAccountCreationAttempt(
+          email,
+          phone,
+          true,
+          undefined,
+          false
+        );
       }
 
       navigate('/dashboard');

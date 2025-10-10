@@ -288,7 +288,7 @@ export default function Covoiturage() {
         <img
           src={blablacarImg}
           alt="Covoiturage"
-          className="w-full h-48 object-cover object-top"
+          className="w-full h-56 object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-blue-600/40 to-cyan-600/40 flex items-center justify-center">
           <div className="text-center text-white px-6">

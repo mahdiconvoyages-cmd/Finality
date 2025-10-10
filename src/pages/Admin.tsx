@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation, MessageCircle } from 'lucide-react';
+import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation, MessageCircle, Activity, BarChart3, PieChart, Clock, Zap, Eye, EyeOff, Download, Filter } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
@@ -12,6 +12,10 @@ interface Statistics {
   total_revenue: number;
   total_credits_distributed: number;
   total_contacts: number;
+  active_users_today: number;
+  new_users_this_week: number;
+  revenue_this_month: number;
+  missions_this_month: number;
 }
 
 interface User {
@@ -27,6 +31,7 @@ interface User {
   banned?: boolean;
   ban_reason?: string;
   banned_at?: string;
+  last_sign_in_at?: string;
 }
 
 interface UserWithCredits extends User {
@@ -58,10 +63,12 @@ export default function Admin() {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [subscriptionFilter, setSubscriptionFilter] = useState<'all' | 'free' | 'pro' | 'business' | 'none'>('all');
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tracking' | 'support'>('overview');
+  const [subscriptionFilter, setSubscriptionFilter] = useState<'all' | 'starter' | 'basic' | 'pro' | 'business' | 'enterprise' | 'none'>('all');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tracking' | 'analytics'>('overview');
   const [trackingMissions, setTrackingMissions] = useState<any[]>([]);
   const [supportCount, setSupportCount] = useState(0);
+  const [userTypeFilter, setUserTypeFilter] = useState<'all' | 'client' | 'driver'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'verified' | 'banned' | 'admin'>('all');
 
   const [showGrantModal, setShowGrantModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserWithCredits | null>(null);
@@ -85,6 +92,7 @@ export default function Admin() {
         },
         () => {
           loadAllUsers();
+          loadStatistics();
         }
       )
       .subscribe();
@@ -100,6 +108,7 @@ export default function Admin() {
         },
         () => {
           loadAllUsers();
+          loadStatistics();
         }
       )
       .subscribe();
@@ -115,6 +124,23 @@ export default function Admin() {
         },
         () => {
           loadAllUsers();
+          loadStatistics();
+        }
+      )
+      .subscribe();
+
+    const missionsChannel = supabase
+      .channel('admin-missions-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'missions'
+        },
+        () => {
+          loadTrackingMissions();
+          loadStatistics();
         }
       )
       .subscribe();
@@ -123,6 +149,7 @@ export default function Admin() {
       supabase.removeChannel(subscriptionsChannel);
       supabase.removeChannel(creditsChannel);
       supabase.removeChannel(profilesChannel);
+      supabase.removeChannel(missionsChannel);
     };
   }, []);
 
@@ -133,7 +160,6 @@ export default function Admin() {
       user.company_name?.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    // Filtre par abonnement
     if (subscriptionFilter !== 'all') {
       filtered = filtered.filter(user => {
         if (subscriptionFilter === 'none') {
@@ -143,8 +169,22 @@ export default function Admin() {
       });
     }
 
+    if (userTypeFilter !== 'all') {
+      filtered = filtered.filter(user => user.user_type === userTypeFilter);
+    }
+
+    if (statusFilter !== 'all') {
+      if (statusFilter === 'verified') {
+        filtered = filtered.filter(user => user.is_verified);
+      } else if (statusFilter === 'banned') {
+        filtered = filtered.filter(user => user.banned);
+      } else if (statusFilter === 'admin') {
+        filtered = filtered.filter(user => user.is_admin);
+      }
+    }
+
     setFilteredUsers(filtered);
-  }, [searchQuery, subscriptionFilter, allUsers]);
+  }, [searchQuery, subscriptionFilter, allUsers, userTypeFilter, statusFilter]);
 
   const loadAdminData = async () => {
     try {
@@ -218,6 +258,10 @@ export default function Admin() {
   };
 
   const loadStatistics = async () => {
+    const today = new Date();
+    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+
     const [
       { count: totalUsers },
       { count: totalMissions },
@@ -227,6 +271,10 @@ export default function Admin() {
       { data: revenueData },
       { data: creditsData },
       { count: totalContacts },
+      { count: newUsersThisWeek },
+      { count: activeUsersToday },
+      { data: revenueThisMonth },
+      { count: missionsThisMonth },
     ] = await Promise.all([
       supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('missions').select('*', { count: 'exact', head: true }),
@@ -236,10 +284,15 @@ export default function Admin() {
       supabase.from('transactions').select('amount').eq('payment_status', 'paid'),
       supabase.from('user_credits').select('balance'),
       supabase.from('contacts').select('*', { count: 'exact', head: true }),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', weekAgo.toISOString()),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('last_sign_in_at', today.toISOString().split('T')[0]),
+      supabase.from('transactions').select('amount').eq('payment_status', 'paid').gte('created_at', monthStart.toISOString()),
+      supabase.from('missions').select('*', { count: 'exact', head: true }).gte('created_at', monthStart.toISOString()),
     ]);
 
     const totalRevenue = revenueData?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
     const totalCreditsDistributed = creditsData?.reduce((sum, c) => sum + Number(c.balance), 0) || 0;
+    const revenueMonth = revenueThisMonth?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
 
     setStatistics({
       total_users: totalUsers || 0,
@@ -250,6 +303,10 @@ export default function Admin() {
       total_revenue: totalRevenue,
       total_credits_distributed: totalCreditsDistributed,
       total_contacts: totalContacts || 0,
+      active_users_today: activeUsersToday || 0,
+      new_users_this_week: newUsersThisWeek || 0,
+      revenue_this_month: revenueMonth,
+      missions_this_month: missionsThisMonth || 0,
     });
   };
 
@@ -266,7 +323,6 @@ export default function Admin() {
 
       if (error) {
         console.error('Error loading users:', error);
-        // Fallback: charger juste les profils sans relations
         const { data: simpleData } = await supabase
           .from('profiles')
           .select('*')
@@ -277,27 +333,11 @@ export default function Admin() {
         return;
       }
 
-      const usersWithData = (data || []).map(user => {
-        const mappedUser = {
-          ...user,
-          credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
-          subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
-        };
-
-        // Debug: afficher les données pour le premier utilisateur
-        if (data.indexOf(user) === 0) {
-          console.log('Premier utilisateur:', {
-            email: user.email,
-            rawSubscription: user.subscription,
-            mappedSubscription: mappedUser.subscription
-          });
-        }
-
-        return mappedUser;
-      });
-
-      console.log('Total utilisateurs chargés:', usersWithData.length);
-      console.log('Utilisateurs avec abonnement actif:', usersWithData.filter(u => u.subscription?.status === 'active').length);
+      const usersWithData = (data || []).map(user => ({
+        ...user,
+        credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
+        subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
+      }));
 
       setAllUsers(usersWithData);
       setFilteredUsers(usersWithData);
@@ -311,7 +351,7 @@ export default function Admin() {
       .from('transactions')
       .select('id, amount, credits, payment_status, created_at, profiles(email)')
       .order('created_at', { ascending: false })
-      .limit(5);
+      .limit(10);
 
     if (error) throw error;
     const formattedData = (data || []).map(t => ({
@@ -328,10 +368,8 @@ export default function Admin() {
       .eq('id', userId);
 
     if (error) {
-      console.error('Error updating admin status:', error);
       alert('Erreur lors de la modification du statut admin');
     } else {
-      alert(`Statut admin ${!currentStatus ? 'activé' : 'désactivé'} avec succès`);
       loadAllUsers();
     }
   };
@@ -343,10 +381,8 @@ export default function Admin() {
       .eq('id', userId);
 
     if (error) {
-      console.error('Error updating verification status:', error);
       alert('Erreur lors de la modification du statut de vérification');
     } else {
-      alert(`Utilisateur ${!currentStatus ? 'vérifié' : 'non vérifié'} avec succès`);
       loadAllUsers();
     }
   };
@@ -367,20 +403,18 @@ export default function Admin() {
       .eq('id', userId);
 
     if (error) {
-      console.error('Error banning user:', error);
       alert(`Erreur lors du ${action}issement de l'utilisateur`);
     } else {
-      alert(`Utilisateur ${currentlyBanned ? 'débanni' : 'banni'} avec succès`);
       loadAllUsers();
     }
   };
 
   const handleDeleteUser = async (userId: string, userEmail: string) => {
-    if (!confirm(`⚠️ ATTENTION: Êtes-vous ABSOLUMENT sûr de vouloir SUPPRIMER DÉFINITIVEMENT l'utilisateur ${userEmail} ?\n\nCette action est IRRÉVERSIBLE et supprimera:\n- Le profil utilisateur\n- Toutes ses missions\n- Tous ses contacts\n- Son historique de transactions\n- Toutes ses données\n\nTapez "SUPPRIMER" pour confirmer`)) {
+    if (!confirm(`⚠️ ATTENTION: Êtes-vous sûr de vouloir SUPPRIMER ${userEmail} ?`)) {
       return;
     }
 
-    const confirmation = prompt('Tapez "SUPPRIMER" en majuscules pour confirmer:');
+    const confirmation = prompt('Tapez "SUPPRIMER" pour confirmer:');
     if (confirmation !== 'SUPPRIMER') {
       alert('Suppression annulée');
       return;
@@ -392,10 +426,8 @@ export default function Admin() {
       .eq('id', userId);
 
     if (error) {
-      console.error('Error deleting user:', error);
-      alert('Erreur lors de la suppression de l\'utilisateur');
+      alert('Erreur lors de la suppression');
     } else {
-      alert('Utilisateur supprimé avec succès');
       loadAllUsers();
     }
   };
@@ -424,7 +456,6 @@ export default function Admin() {
         .eq('user_id', selectedUser.id);
 
       if (error) {
-        console.error('Error updating credits:', error);
         alert('Erreur lors de l\'ajout des crédits');
         return;
       }
@@ -437,16 +468,13 @@ export default function Admin() {
         }]);
 
       if (error) {
-        console.error('Error creating credits:', error);
         alert('Erreur lors de la création des crédits');
         return;
       }
     }
 
-    // Recharger immédiatement
     await loadAllUsers();
-
-    alert(`✅ ${amount} crédits ajoutés avec succès !✅✅ Vérifiez le tableau ci-dessous.✅✅ Balance totale : ${(selectedUser.credits?.balance || 0) + amount} crédits`);
+    alert(`✅ ${amount} crédits ajoutés avec succès !`);
 
     setShowGrantModal(false);
     setSelectedUser(null);
@@ -469,28 +497,19 @@ export default function Admin() {
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + days);
 
-      // Récupérer l'admin actuel pour logged_by
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (!currentUser) {
-        alert('Session expirée. Veuillez vous reconnecter.');
+        alert('Session expirée');
         return;
       }
 
-      // Vérifier s'il existe déjà un abonnement
-      const { data: existingSub, error: fetchError } = await supabase
+      const { data: existingSub } = await supabase
         .from('subscriptions')
         .select('*')
         .eq('user_id', selectedUser.id)
         .maybeSingle();
 
-      if (fetchError) {
-        console.error('Error fetching subscription:', fetchError);
-        alert(`Erreur de récupération: ${fetchError.message}`);
-        return;
-      }
-
       if (existingSub) {
-        // Mise à jour
         const { error } = await supabase
           .from('subscriptions')
           .update({
@@ -504,28 +523,11 @@ export default function Admin() {
           .eq('user_id', selectedUser.id);
 
         if (error) {
-          console.error('Error updating subscription:', error);
-          alert(`Erreur mise à jour: ${error.message}\n\nDétails: ${JSON.stringify(error)}`);
+          alert(`Erreur: ${error.message}`);
           return;
         }
-
-        // Ajouter à l'historique
-        await supabase
-          .from('subscription_history')
-          .insert({
-            user_id: selectedUser.id,
-            subscription_id: existingSub.id,
-            action: 'upgraded',
-            old_plan: existingSub.plan,
-            new_plan: grantPlan,
-            old_status: existingSub.status,
-            new_status: 'active',
-            changed_by: currentUser.id,
-            reason: `Mise à jour manuelle par admin - Durée: ${days} jours`
-          });
       } else {
-        // Création
-        const { data: newSub, error } = await supabase
+        const { error } = await supabase
           .from('subscriptions')
           .insert({
             user_id: selectedUser.id,
@@ -535,44 +537,23 @@ export default function Admin() {
             current_period_end: endDate.toISOString(),
             payment_method: 'manual',
             assigned_by: currentUser.id
-          })
-          .select()
-          .single();
+          });
 
         if (error) {
-          console.error('Error creating subscription:', error);
-          alert(`Erreur création: ${error.message}\n\nDétails: ${JSON.stringify(error)}\n\nAssurez-vous que la migration a été appliquée.`);
+          alert(`Erreur: ${error.message}`);
           return;
-        }
-
-        // Ajouter à l'historique
-        if (newSub) {
-          await supabase
-            .from('subscription_history')
-            .insert({
-              user_id: selectedUser.id,
-              subscription_id: newSub.id,
-              action: 'created',
-              new_plan: grantPlan,
-              new_status: 'active',
-              changed_by: currentUser.id,
-              reason: `Création manuelle par admin - Durée: ${days} jours`
-            });
         }
       }
 
-      // Recharger immédiatement
       await loadAllUsers();
-
-      alert(`✅ Abonnement ${grantPlan.toUpperCase()} accordé avec succès !✅✅ Durée : ${days} jours✅✅ Expire le : ${endDate.toLocaleDateString('fr-FR')}✅✅ Vérifiez le tableau ci-dessous.`);
+      alert(`✅ Abonnement ${grantPlan.toUpperCase()} accordé !`);
 
       setShowGrantModal(false);
       setSelectedUser(null);
       setGrantPlan('pro');
       setGrantDuration('30');
     } catch (err) {
-      console.error('Unexpected error:', err);
-      alert(`Erreur inattendue: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+      alert(`Erreur: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
     }
   };
 
@@ -582,552 +563,634 @@ export default function Admin() {
     setShowGrantModal(true);
   };
 
+  const exportUsersCSV = () => {
+    const csv = [
+      ['Email', 'Nom', 'Type', 'Crédits', 'Plan', 'Vérifié', 'Admin', 'Date inscription'].join(','),
+      ...filteredUsers.map(u => [
+        u.email,
+        u.full_name || '',
+        u.user_type || 'client',
+        u.credits?.balance || 0,
+        u.subscription?.plan || 'none',
+        u.is_verified ? 'Oui' : 'Non',
+        u.is_admin ? 'Oui' : 'Non',
+        new Date(u.created_at).toLocaleDateString('fr-FR')
+      ].join(','))
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `users-export-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+  };
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex items-center justify-center h-screen">
         <div className="relative">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-slate-200"></div>
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-t-teal-500 absolute top-0 left-0"></div>
+          <div className="animate-spin rounded-full h-20 w-20 border-4 border-slate-200"></div>
+          <div className="animate-spin rounded-full h-20 w-20 border-4 border-t-teal-500 absolute top-0 left-0"></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="animate-in slide-in-from-left duration-500">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
+      <div className="max-w-[1600px] mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-between animate-in slide-in-from-top duration-500">
           <div>
-            <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
-              Administration
+            <h1 className="text-5xl font-black mb-3 bg-gradient-to-r from-slate-900 via-teal-800 to-slate-900 bg-clip-text text-transparent">
+              xcrackz Admin
             </h1>
-            <p className="text-slate-600 text-lg">Gestion complète de la plateforme</p>
+            <p className="text-slate-600 text-lg flex items-center gap-2">
+              <Activity className="w-5 h-5 text-teal-500" />
+              Tableau de bord avancé
+            </p>
           </div>
-          <Link
-            to="/admin/security"
-            className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-red-500 text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg transition"
-          >
-            <AlertTriangle className="w-5 h-5" />
-            Sécurité des comptes
-          </Link>
-        </div>
-      </div>
-
-      <div className="flex gap-4 border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`px-6 py-3 font-semibold transition-all ${
-            activeTab === 'overview'
-              ? 'border-b-2 border-teal-500 text-teal-600'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          Vue d'ensemble
-        </button>
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`px-6 py-3 font-semibold transition-all ${
-            activeTab === 'users'
-              ? 'border-b-2 border-teal-500 text-teal-600'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          Gestion des utilisateurs ({allUsers.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('tracking')}
-          className={`px-6 py-3 font-semibold transition-all flex items-center gap-2 ${
-            activeTab === 'tracking'
-              ? 'border-b-2 border-teal-500 text-teal-600'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <MapPin className="w-5 h-5" />
-          Suivi GPS ({trackingMissions.length})
-        </button>
-        <Link
-          to="/admin/support"
-          className={`px-6 py-3 font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900`}
-        >
-          <MessageCircle className="w-5 h-5" />
-          Support ({supportCount})
-        </Link>
-      </div>
-
-      {activeTab === 'overview' ? (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 animate-in slide-in-from-bottom duration-700">
-            <div className="bg-white border border-blue-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-blue-100 rounded-lg">
-                  <Users className="w-6 h-6 text-blue-600" />
-                </div>
-                <span className="text-3xl font-bold text-blue-600">{statistics?.total_users || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-blue-900">Utilisateurs</p>
-            </div>
-
-            <div className="bg-white border border-teal-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-teal-100 rounded-lg">
-                  <Truck className="w-6 h-6 text-teal-600" />
-                </div>
-                <span className="text-3xl font-bold text-teal-600">{statistics?.total_missions || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-teal-900">Missions totales</p>
-            </div>
-
-            <div className="bg-white border border-green-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-green-100 rounded-lg">
-                  <DollarSign className="w-6 h-6 text-green-600" />
-                </div>
-                <span className="text-3xl font-bold text-green-600">
-                  {statistics?.total_revenue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })}€
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin/support"
+              className="relative flex items-center gap-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-3 rounded-xl font-bold hover:shadow-2xl transition-all hover:-translate-y-1"
+            >
+              <MessageCircle className="w-5 h-5" />
+              Support
+              {supportCount > 0 && (
+                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
+                  {supportCount}
                 </span>
-              </div>
-              <p className="text-sm font-semibold text-green-900">Revenus totaux</p>
-            </div>
-
-            <div className="bg-white border border-amber-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-amber-100 rounded-lg">
-                  <CreditCard className="w-6 h-6 text-amber-600" />
-                </div>
-                <span className="text-3xl font-bold text-amber-600">{statistics?.total_credits_distributed || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-amber-900">Crédits distribués</p>
-            </div>
-
-            <div className="bg-white border border-purple-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-purple-100 rounded-lg">
-                  <TrendingUp className="w-6 h-6 text-purple-600" />
-                </div>
-                <span className="text-3xl font-bold text-purple-600">{statistics?.missions_in_progress || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-purple-900">Missions en cours</p>
-            </div>
-
-            <div className="bg-white border border-pink-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-pink-100 rounded-lg">
-                  <Package className="w-6 h-6 text-pink-600" />
-                </div>
-                <span className="text-3xl font-bold text-pink-600">{statistics?.missions_completed || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-pink-900">Missions terminées</p>
-            </div>
-
-            <div className="bg-white border border-indigo-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-indigo-100 rounded-lg">
-                  <ShoppingCart className="w-6 h-6 text-indigo-600" />
-                </div>
-                <span className="text-3xl font-bold text-indigo-600">{statistics?.total_transactions || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-indigo-900">Transactions</p>
-            </div>
-
-            <div className="bg-white border border-cyan-200 rounded-xl p-6 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-3 bg-cyan-100 rounded-lg">
-                  <UserCheck className="w-6 h-6 text-cyan-600" />
-                </div>
-                <span className="text-3xl font-bold text-cyan-600">{statistics?.total_contacts || 0}</span>
-              </div>
-              <p className="text-sm font-semibold text-cyan-900">Contacts</p>
-            </div>
+              )}
+            </Link>
+            <Link
+              to="/admin/security"
+              className="flex items-center gap-2 bg-gradient-to-r from-orange-500 to-red-500 text-white px-6 py-3 rounded-xl font-bold hover:shadow-2xl transition-all hover:-translate-y-1"
+            >
+              <AlertTriangle className="w-5 h-5" />
+              Sécurité
+            </Link>
           </div>
+        </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-left duration-700">
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
-              <Package className="w-6 h-6 text-purple-600" />
-              Répartition des Abonnements
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="text-center p-4 bg-purple-50 rounded-lg border border-purple-200">
-                <div className="text-3xl font-bold text-purple-600">
-                  {allUsers.filter(u => u.subscription?.plan === 'business' && u.subscription.status === 'active').length}
-                </div>
-                <div className="text-sm font-semibold text-purple-900 mt-2">BUSINESS</div>
-              </div>
-              <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
-                <div className="text-3xl font-bold text-blue-600">
-                  {allUsers.filter(u => u.subscription?.plan === 'pro' && u.subscription.status === 'active').length}
-                </div>
-                <div className="text-sm font-semibold text-blue-900 mt-2">PRO</div>
-              </div>
-              <div className="text-center p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="text-3xl font-bold text-gray-600">
-                  {allUsers.filter(u => u.subscription?.plan === 'free' && u.subscription.status === 'active').length}
-                </div>
-                <div className="text-sm font-semibold text-gray-900 mt-2">FREE</div>
-              </div>
-              <div className="text-center p-4 bg-red-50 rounded-lg border border-red-200">
-                <div className="text-3xl font-bold text-red-600">
-                  {allUsers.filter(u => !u.subscription || u.subscription.status !== 'active').length}
-                </div>
-                <div className="text-sm font-semibold text-red-900 mt-2">SANS ABN.</div>
-              </div>
-            </div>
-          </div>
+        <div className="flex gap-2 border-b-2 border-slate-200 pb-2">
+          {[
+            { id: 'overview', label: 'Vue d\'ensemble', icon: BarChart3 },
+            { id: 'users', label: `Utilisateurs (${allUsers.length})`, icon: Users },
+            { id: 'tracking', label: `Missions GPS (${trackingMissions.length})`, icon: MapPin },
+            { id: 'analytics', label: 'Analytics', icon: PieChart },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex items-center gap-2 px-6 py-3 font-bold rounded-t-xl transition-all ${
+                activeTab === tab.id
+                  ? 'bg-gradient-to-r from-teal-500 to-blue-500 text-white shadow-lg -translate-y-1'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <tab.icon className="w-5 h-5" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-right duration-700">
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
-              <ShoppingCart className="w-6 h-6 text-green-600" />
-              Transactions récentes
-            </h2>
-            <div className="space-y-3">
-              {recentTransactions.map((transaction, index) => (
+        {activeTab === 'overview' && (
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                { label: 'Utilisateurs', value: statistics?.total_users || 0, icon: Users, gradient: 'from-blue-500 to-cyan-500', bg: 'bg-blue-50' },
+                { label: 'Missions', value: statistics?.total_missions || 0, icon: Truck, gradient: 'from-teal-500 to-green-500', bg: 'bg-teal-50' },
+                { label: 'Revenus', value: `${statistics?.total_revenue.toLocaleString('fr-FR')}€`, icon: DollarSign, gradient: 'from-green-500 to-emerald-500', bg: 'bg-green-50' },
+                { label: 'Crédits', value: statistics?.total_credits_distributed || 0, icon: CreditCard, gradient: 'from-amber-500 to-orange-500', bg: 'bg-amber-50' },
+                { label: 'En cours', value: statistics?.missions_in_progress || 0, icon: TrendingUp, gradient: 'from-purple-500 to-pink-500', bg: 'bg-purple-50' },
+                { label: 'Terminées', value: statistics?.missions_completed || 0, icon: Package, gradient: 'from-pink-500 to-rose-500', bg: 'bg-pink-50' },
+                { label: 'Transactions', value: statistics?.total_transactions || 0, icon: ShoppingCart, gradient: 'from-indigo-500 to-blue-500', bg: 'bg-indigo-50' },
+                { label: 'Contacts', value: statistics?.total_contacts || 0, icon: UserCheck, gradient: 'from-cyan-500 to-teal-500', bg: 'bg-cyan-50' },
+              ].map((stat, i) => (
                 <div
-                  key={transaction.id}
-                  style={{ animationDelay: `${index * 50}ms` }}
-                  className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition animate-in slide-in-from-bottom"
+                  key={stat.label}
+                  style={{ animationDelay: `${i * 50}ms` }}
+                  className={`${stat.bg} border-2 border-white rounded-2xl p-6 hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 animate-in slide-in-from-bottom cursor-pointer`}
                 >
-                  <div>
-                    <p className="font-semibold text-slate-900">{Array.isArray(transaction.profiles) ? transaction.profiles[0]?.email : transaction.profiles?.email}</p>
-                    <p className="text-sm text-slate-600">{transaction.credits} crédits</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-green-600">{Number(transaction.amount).toFixed(2)}€</p>
-                    <span
-                      className={`inline-block px-2 py-1 text-xs font-bold rounded-full ${
-                        transaction.payment_status === 'paid'
-                          ? 'bg-green-100 text-green-700'
-                          : transaction.payment_status === 'pending'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}
-                    >
-                      {transaction.payment_status.toUpperCase()}
+                  <div className="flex items-center justify-between mb-4">
+                    <div className={`p-3 bg-gradient-to-br ${stat.gradient} rounded-xl shadow-lg`}>
+                      <stat.icon className="w-7 h-7 text-white" />
+                    </div>
+                    <span className={`text-4xl font-black bg-gradient-to-br ${stat.gradient} bg-clip-text text-transparent`}>
+                      {stat.value}
                     </span>
                   </div>
+                  <p className="text-sm font-bold text-slate-700">{stat.label}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </>
-      ) : activeTab === 'users' ? (
-        <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-6">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Rechercher par email, nom ou entreprise..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                />
-              </div>
-              <select
-                value={subscriptionFilter}
-                onChange={(e) => setSubscriptionFilter(e.target.value as any)}
-                className="px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
-              >
-                <option value="all">Tous les abonnements</option>
-                <option value="business">BUSINESS</option>
-                <option value="pro">PRO</option>
-                <option value="free">FREE</option>
-                <option value="none">Sans abonnement</option>
-              </select>
-            </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-slate-200">
-                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Utilisateur</th>
-                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Type</th>
-                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Crédits</th>
-                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Abonnement</th>
-                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Statut</th>
-                    <th className="text-left py-3 px-4 font-semibold text-slate-700">Date</th>
-                    <th className="text-right py-3 px-4 font-semibold text-slate-700">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr key={user.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold">
-                            {user.email?.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-slate-900">{user.full_name || 'N/A'}</p>
-                            <p className="text-sm text-slate-600">{user.email}</p>
-                            {user.company_name && (
-                              <p className="text-xs text-slate-500">{user.company_name}</p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4">
-                        <span className="inline-block px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-700">
-                          {user.user_type || 'client'}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900">
-                            {user.credits?.balance || 0}
-                          </span>
-                          <button
-                            onClick={() => openGrantModal(user, 'credits')}
-                            className="p-1 hover:bg-amber-100 rounded transition"
-                            title="Ajouter des crédits"
-                          >
-                            <Plus className="w-4 h-4 text-amber-600" />
-                          </button>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4">
-                        {user.subscription ? (
-                          <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-2">
-                              <span className={`inline-block px-3 py-1 text-xs font-bold rounded-full ${
-                                user.subscription.plan === 'business'
-                                  ? 'bg-purple-100 text-purple-700'
-                                  : user.subscription.plan === 'pro'
-                                  ? 'bg-blue-100 text-blue-700'
-                                  : 'bg-gray-100 text-gray-700'
-                              }`}>
-                                {user.subscription.plan?.toUpperCase() || 'FREE'}
-                              </span>
-                              <span className={`inline-block px-2 py-1 text-xs font-semibold rounded ${
-                                user.subscription.status === 'active'
-                                  ? 'bg-green-100 text-green-700'
-                                  : 'bg-red-100 text-red-700'
-                              }`}>
-                                {user.subscription.status === 'active' ? '✓ Actif' : '✗ Inactif'}
-                              </span>
-                              <button
-                                onClick={() => openGrantModal(user, 'subscription')}
-                                className="p-1 hover:bg-teal-100 rounded transition"
-                                title="Gérer l'abonnement"
-                              >
-                                <Gift className="w-4 h-4 text-teal-600" />
-                              </button>
-                            </div>
-                            {user.subscription.current_period_end && (
-                              <div className="text-xs text-gray-500">
-                                Expire: {new Date(user.subscription.current_period_end).toLocaleDateString('fr-FR', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric'
-                                })}
-                                {(() => {
-                                  const daysLeft = Math.ceil((new Date(user.subscription.current_period_end).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-                                  return daysLeft > 0
-                                    ? ` (${daysLeft}j restants)`
-                                    : ' (Expiré)';
-                                })()}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => openGrantModal(user, 'subscription')}
-                            className="flex items-center gap-1 text-sm text-teal-600 hover:text-teal-700 font-semibold"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Aucun abonnement
-                          </button>
-                        )}
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="flex gap-2 flex-wrap">
-                          {user.is_admin && (
-                            <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700">
-                              ADMIN
-                            </span>
-                          )}
-                          {user.is_verified && (
-                            <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-green-100 text-green-700">
-                              VÉRIFIÉ
-                            </span>
-                          )}
-                          {user.banned && (
-                            <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-orange-100 text-orange-700" title={user.ban_reason || 'Banni'}>
-                              BANNI
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 text-sm text-slate-600">
-                        {new Date(user.created_at).toLocaleDateString('fr-FR')}
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleToggleAdmin(user.id, user.is_admin)}
-                            className={`p-2 rounded-lg transition ${
-                              user.is_admin
-                                ? 'bg-red-100 text-red-600 hover:bg-red-200'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                            title={user.is_admin ? 'Retirer admin' : 'Promouvoir admin'}
-                          >
-                            <Shield className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => handleToggleVerification(user.id, user.is_verified)}
-                            className={`p-2 rounded-lg transition ${
-                              user.is_verified
-                                ? 'bg-green-100 text-green-600 hover:bg-green-200'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                            title={user.is_verified ? 'Retirer vérification' : 'Vérifier'}
-                          >
-                            {user.is_verified ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
-                          </button>
-
-                          <button
-                            onClick={() => handleBanUser(user.id, user.email, user.banned || false)}
-                            className={`p-2 rounded-lg transition ${
-                              user.banned
-                                ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
-                                : 'bg-yellow-100 text-yellow-600 hover:bg-yellow-200'
-                            }`}
-                            title={user.banned ? 'Débannir' : 'Bannir l\'utilisateur'}
-                          >
-                            <AlertTriangle className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => handleDeleteUser(user.id, user.email)}
-                            className="p-2 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg transition"
-                            title="Supprimer définitivement l'utilisateur"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+                <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                  <Zap className="w-7 h-7 text-yellow-500" />
+                  Statistiques en temps réel
+                </h2>
+                <div className="space-y-4">
+                  {[
+                    { label: 'Actifs aujourd\'hui', value: statistics?.active_users_today || 0, color: 'text-green-600', bg: 'bg-green-100' },
+                    { label: 'Nouveaux cette semaine', value: statistics?.new_users_this_week || 0, color: 'text-blue-600', bg: 'bg-blue-100' },
+                    { label: 'Revenus ce mois', value: `${statistics?.revenue_this_month.toLocaleString('fr-FR')}€`, color: 'text-green-600', bg: 'bg-green-100' },
+                    { label: 'Missions ce mois', value: statistics?.missions_this_month || 0, color: 'text-purple-600', bg: 'bg-purple-100' },
+                  ].map((stat, i) => (
+                    <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition">
+                      <span className="font-bold text-slate-700">{stat.label}</span>
+                      <span className={`text-2xl font-black ${stat.color} ${stat.bg} px-4 py-2 rounded-lg`}>
+                        {stat.value}
+                      </span>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      ) : activeTab === 'tracking' ? (
-        <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-6">
-            <h2 className="text-xl font-bold mb-6 flex items-center gap-3 text-slate-900">
-              <MapPin className="w-6 h-6 text-teal-600" />
-              Missions en cours avec tracking GPS
-            </h2>
-
-            {trackingMissions.length === 0 ? (
-              <div className="text-center py-12">
-                <Navigation className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-                <p className="text-slate-500 text-lg font-semibold">Aucune mission active</p>
-                <p className="text-slate-400 text-sm">Les missions en cours apparaîtront ici</p>
+                </div>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {trackingMissions.map((mission) => (
-                  <div
-                    key={mission.id}
-                    className="bg-slate-50 border border-slate-200 rounded-xl p-6 hover:shadow-md transition-all"
-                  >
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex-1">
-                        <h3 className="text-lg font-bold text-slate-900 mb-2">{mission.title}</h3>
-                        <div className="space-y-2">
-                          <div className="flex items-start gap-2 text-sm">
-                            <MapPin className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
-                            <div>
-                              <p className="font-semibold text-slate-700">Départ</p>
-                              <p className="text-slate-600">{mission.departure_address}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-start gap-2 text-sm">
-                            <MapPin className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
-                            <div>
-                              <p className="font-semibold text-slate-700">Arrivée</p>
-                              <p className="text-slate-600">{mission.arrival_address}</p>
-                            </div>
-                          </div>
-                        </div>
+
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+                <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                  <Package className="w-7 h-7 text-purple-500" />
+                  Plans d'abonnement
+                </h2>
+                <div className="grid grid-cols-2 gap-4">
+                  {shopPlans.map((plan, i) => (
+                    <div
+                      key={plan.name}
+                      style={{ animationDelay: `${i * 50}ms` }}
+                      className="text-center p-4 bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200 hover:border-teal-400 transition-all hover:shadow-lg animate-in zoom-in"
+                    >
+                      <div className="text-3xl font-black text-teal-600 mb-2">
+                        {allUsers.filter(u => u.subscription?.plan === plan.name && u.subscription.status === 'active').length}
                       </div>
-                      <div className="text-right">
-                        <span
-                          className={`inline-block px-3 py-1 text-xs font-bold rounded-full ${
-                            mission.status === 'in_progress'
-                              ? 'bg-green-100 text-green-700'
-                              : mission.status === 'pending'
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {mission.status === 'in_progress' ? 'En cours' : mission.status === 'pending' ? 'En attente' : mission.status}
-                        </span>
+                      <div className="text-xs font-bold text-slate-700 uppercase">{plan.name}</div>
+                      <div className="text-xs text-slate-500 mt-1">{plan.credits_amount} crédits</div>
+                    </div>
+                  ))}
+                  <div className="text-center p-4 bg-gradient-to-br from-red-50 to-orange-50 rounded-xl border-2 border-red-200">
+                    <div className="text-3xl font-black text-red-600 mb-2">
+                      {allUsers.filter(u => !u.subscription || u.subscription.status !== 'active').length}
+                    </div>
+                    <div className="text-xs font-bold text-red-700 uppercase">Sans plan</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+              <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                <ShoppingCart className="w-7 h-7 text-green-500" />
+                Transactions récentes
+              </h2>
+              <div className="space-y-3">
+                {recentTransactions.map((transaction, i) => (
+                  <div
+                    key={transaction.id}
+                    style={{ animationDelay: `${i * 30}ms` }}
+                    className="flex items-center justify-between p-4 bg-gradient-to-r from-slate-50 to-white rounded-xl hover:shadow-lg transition-all hover:-translate-y-1 border border-slate-200 animate-in slide-in-from-right"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-blue-500 rounded-full flex items-center justify-center text-white font-black text-lg">
+                        {(Array.isArray(transaction.profiles) ? transaction.profiles[0]?.email : transaction.profiles?.email)?.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-900">{Array.isArray(transaction.profiles) ? transaction.profiles[0]?.email : transaction.profiles?.email}</p>
+                        <p className="text-sm text-slate-600 font-semibold">{transaction.credits} crédits • {new Date(transaction.created_at).toLocaleDateString('fr-FR')}</p>
                       </div>
                     </div>
-
-                    <div className="flex items-center justify-between pt-4 border-t border-slate-200">
-                      <div className="flex items-center gap-6 text-sm">
-                        <div>
-                          <p className="text-slate-500 text-xs">Client</p>
-                          <p className="font-semibold text-slate-900">
-                            {mission.profiles?.full_name || mission.profiles?.email || 'N/A'}
-                          </p>
-                        </div>
-                        {mission.contacts && (
-                          <div>
-                            <p className="text-slate-500 text-xs">Chauffeur</p>
-                            <p className="font-semibold text-slate-900">
-                              {mission.contacts.first_name} {mission.contacts.last_name}
-                            </p>
-                          </div>
-                        )}
-                        {mission.scheduled_date && (
-                          <div>
-                            <p className="text-slate-500 text-xs">Date prévue</p>
-                            <p className="font-semibold text-slate-900">
-                              {new Date(mission.scheduled_date).toLocaleDateString('fr-FR')}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-
-                      <Link
-                        to={`/tracking/${mission.id}`}
-                        className="flex items-center gap-2 bg-gradient-to-r from-teal-500 to-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all hover:-translate-y-0.5"
+                    <div className="text-right">
+                      <p className="text-2xl font-black text-green-600">{Number(transaction.amount).toFixed(2)}€</p>
+                      <span
+                        className={`inline-block px-3 py-1 text-xs font-black rounded-full ${
+                          transaction.payment_status === 'paid'
+                            ? 'bg-green-100 text-green-700'
+                            : transaction.payment_status === 'pending'
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-red-100 text-red-700'
+                        }`}
                       >
-                        <Navigation className="w-4 h-4" />
-                        Voir tracking
-                      </Link>
+                        {transaction.payment_status.toUpperCase()}
+                      </span>
                     </div>
                   </div>
                 ))}
               </div>
-            )}
+            </div>
           </div>
-        </div>
-      ) : null}
+        )}
+
+        {activeTab === 'users' && (
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+              <div className="flex items-center gap-4 mb-6 flex-wrap">
+                <div className="flex-1 min-w-[300px] relative">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Rechercher..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-12 pr-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 font-semibold transition"
+                  />
+                </div>
+                <select
+                  value={subscriptionFilter}
+                  onChange={(e) => setSubscriptionFilter(e.target.value as any)}
+                  className="px-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 bg-white font-bold"
+                >
+                  <option value="all">Tous plans</option>
+                  {shopPlans.map(plan => (
+                    <option key={plan.name} value={plan.name}>{plan.name.toUpperCase()}</option>
+                  ))}
+                  <option value="none">Sans plan</option>
+                </select>
+                <select
+                  value={userTypeFilter}
+                  onChange={(e) => setUserTypeFilter(e.target.value as any)}
+                  className="px-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 bg-white font-bold"
+                >
+                  <option value="all">Tous types</option>
+                  <option value="client">Clients</option>
+                  <option value="driver">Chauffeurs</option>
+                </select>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as any)}
+                  className="px-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 bg-white font-bold"
+                >
+                  <option value="all">Tous statuts</option>
+                  <option value="verified">Vérifiés</option>
+                  <option value="banned">Bannis</option>
+                  <option value="admin">Admins</option>
+                </select>
+                <button
+                  onClick={exportUsersCSV}
+                  className="flex items-center gap-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-6 py-3 rounded-xl font-bold hover:shadow-xl transition-all hover:-translate-y-1"
+                >
+                  <Download className="w-5 h-5" />
+                  Export CSV
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border-2 border-slate-200">
+                <table className="w-full">
+                  <thead className="bg-gradient-to-r from-slate-100 to-slate-50">
+                    <tr>
+                      <th className="text-left py-4 px-6 font-black text-slate-700">Utilisateur</th>
+                      <th className="text-left py-4 px-6 font-black text-slate-700">Type</th>
+                      <th className="text-left py-4 px-6 font-black text-slate-700">Crédits</th>
+                      <th className="text-left py-4 px-6 font-black text-slate-700">Plan</th>
+                      <th className="text-left py-4 px-6 font-black text-slate-700">Statut</th>
+                      <th className="text-right py-4 px-6 font-black text-slate-700">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredUsers.map((user, i) => (
+                      <tr
+                        key={user.id}
+                        style={{ animationDelay: `${i * 20}ms` }}
+                        className="border-t border-slate-200 hover:bg-slate-50 transition animate-in fade-in"
+                      >
+                        <td className="py-4 px-6">
+                          <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 bg-gradient-to-br from-teal-500 to-blue-500 rounded-full flex items-center justify-center text-white font-black text-lg shadow-lg">
+                              {user.email?.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <p className="font-bold text-slate-900">{user.full_name || 'N/A'}</p>
+                              <p className="text-sm text-slate-600">{user.email}</p>
+                              {user.company_name && (
+                                <p className="text-xs text-slate-500 font-semibold">{user.company_name}</p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="inline-block px-3 py-1 text-xs font-black rounded-full bg-blue-100 text-blue-700">
+                            {user.user_type || 'client'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xl font-black text-slate-900">
+                              {user.credits?.balance || 0}
+                            </span>
+                            <button
+                              onClick={() => openGrantModal(user, 'credits')}
+                              className="p-2 hover:bg-amber-100 rounded-lg transition"
+                              title="Ajouter crédits"
+                            >
+                              <Plus className="w-5 h-5 text-amber-600" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6">
+                          {user.subscription && user.subscription.status === 'active' ? (
+                            <div className="flex items-center gap-2">
+                              <span className={`inline-block px-3 py-1 text-xs font-black rounded-full ${
+                                user.subscription.plan === 'enterprise' ? 'bg-purple-100 text-purple-700' :
+                                user.subscription.plan === 'business' ? 'bg-blue-100 text-blue-700' :
+                                user.subscription.plan === 'pro' ? 'bg-teal-100 text-teal-700' :
+                                user.subscription.plan === 'basic' ? 'bg-green-100 text-green-700' :
+                                'bg-gray-100 text-gray-700'
+                              }`}>
+                                {user.subscription.plan?.toUpperCase()}
+                              </span>
+                              <button
+                                onClick={() => openGrantModal(user, 'subscription')}
+                                className="p-2 hover:bg-teal-100 rounded-lg transition"
+                                title="Gérer"
+                              >
+                                <Gift className="w-5 h-5 text-teal-600" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => openGrantModal(user, 'subscription')}
+                              className="flex items-center gap-1 text-sm text-teal-600 hover:text-teal-700 font-bold"
+                            >
+                              <Plus className="w-4 h-4" />
+                              Attribuer
+                            </button>
+                          )}
+                        </td>
+                        <td className="py-4 px-6">
+                          <div className="flex gap-2 flex-wrap">
+                            {user.is_admin && (
+                              <span className="inline-block px-2 py-1 text-xs font-black rounded-full bg-red-100 text-red-700">
+                                ADMIN
+                              </span>
+                            )}
+                            {user.is_verified && (
+                              <span className="inline-block px-2 py-1 text-xs font-black rounded-full bg-green-100 text-green-700">
+                                VÉRIFIÉ
+                              </span>
+                            )}
+                            {user.banned && (
+                              <span className="inline-block px-2 py-1 text-xs font-black rounded-full bg-orange-100 text-orange-700" title={user.ban_reason || 'Banni'}>
+                                BANNI
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-4 px-6">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => handleToggleAdmin(user.id, user.is_admin)}
+                              className={`p-2 rounded-lg transition ${
+                                user.is_admin
+                                  ? 'bg-red-100 text-red-600 hover:bg-red-200'
+                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                              }`}
+                              title={user.is_admin ? 'Retirer admin' : 'Admin'}
+                            >
+                              <Shield className="w-5 h-5" />
+                            </button>
+
+                            <button
+                              onClick={() => handleToggleVerification(user.id, user.is_verified)}
+                              className={`p-2 rounded-lg transition ${
+                                user.is_verified
+                                  ? 'bg-green-100 text-green-600 hover:bg-green-200'
+                                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                              }`}
+                              title={user.is_verified ? 'Retirer' : 'Vérifier'}
+                            >
+                              {user.is_verified ? <CheckCircle className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
+                            </button>
+
+                            <button
+                              onClick={() => handleBanUser(user.id, user.email, user.banned || false)}
+                              className={`p-2 rounded-lg transition ${
+                                user.banned
+                                  ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
+                                  : 'bg-yellow-100 text-yellow-600 hover:bg-yellow-200'
+                              }`}
+                              title={user.banned ? 'Débannir' : 'Bannir'}
+                            >
+                              <AlertTriangle className="w-5 h-5" />
+                            </button>
+
+                            <button
+                              onClick={() => handleDeleteUser(user.id, user.email)}
+                              className="p-2 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg transition"
+                              title="Supprimer"
+                            >
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'tracking' && (
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+              <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                <MapPin className="w-7 h-7 text-teal-500" />
+                Missions GPS actives
+              </h2>
+
+              {trackingMissions.length === 0 ? (
+                <div className="text-center py-16">
+                  <Navigation className="w-20 h-20 text-slate-300 mx-auto mb-4" />
+                  <p className="text-slate-500 text-xl font-bold">Aucune mission active</p>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {trackingMissions.map((mission, i) => (
+                    <div
+                      key={mission.id}
+                      style={{ animationDelay: `${i * 50}ms` }}
+                      className="bg-gradient-to-r from-slate-50 to-white border-2 border-slate-200 rounded-xl p-6 hover:shadow-2xl transition-all hover:-translate-y-1 animate-in slide-in-from-left"
+                    >
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex-1">
+                          <h3 className="text-xl font-black text-slate-900 mb-3">{mission.title}</h3>
+                          <div className="space-y-2">
+                            <div className="flex items-start gap-2">
+                              <MapPin className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                              <div>
+                                <p className="font-bold text-slate-700">Départ</p>
+                                <p className="text-slate-600">{mission.departure_address}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <MapPin className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
+                              <div>
+                                <p className="font-bold text-slate-700">Arrivée</p>
+                                <p className="text-slate-600">{mission.arrival_address}</p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-block px-4 py-2 text-sm font-black rounded-xl ${
+                            mission.status === 'in_progress'
+                              ? 'bg-green-100 text-green-700'
+                              : 'bg-amber-100 text-amber-700'
+                          }`}
+                        >
+                          {mission.status === 'in_progress' ? '🚗 En cours' : '⏳ En attente'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-4 border-t-2 border-slate-200">
+                        <div className="flex items-center gap-6">
+                          <div>
+                            <p className="text-xs text-slate-500 font-bold">Client</p>
+                            <p className="font-bold text-slate-900">
+                              {mission.profiles?.full_name || mission.profiles?.email || 'N/A'}
+                            </p>
+                          </div>
+                          {mission.contacts && (
+                            <div>
+                              <p className="text-xs text-slate-500 font-bold">Chauffeur</p>
+                              <p className="font-bold text-slate-900">
+                                {mission.contacts.first_name} {mission.contacts.last_name}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <Link
+                          to={`/missions/${mission.id}/tracking`}
+                          className="flex items-center gap-2 bg-gradient-to-r from-teal-500 to-blue-500 text-white px-6 py-3 rounded-xl font-black hover:shadow-2xl transition-all hover:-translate-y-1"
+                        >
+                          <Navigation className="w-5 h-5" />
+                          Suivre
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'analytics' && (
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+                <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                  <BarChart3 className="w-7 h-7 text-blue-500" />
+                  Répartition par type
+                </h2>
+                <div className="space-y-4">
+                  {[
+                    { label: 'Clients', value: allUsers.filter(u => u.user_type === 'client').length, color: 'bg-blue-500' },
+                    { label: 'Chauffeurs', value: allUsers.filter(u => u.user_type === 'driver').length, color: 'bg-green-500' },
+                    { label: 'Vérifiés', value: allUsers.filter(u => u.is_verified).length, color: 'bg-teal-500' },
+                    { label: 'Admins', value: allUsers.filter(u => u.is_admin).length, color: 'bg-red-500' },
+                  ].map((stat) => {
+                    const percentage = Math.round((stat.value / allUsers.length) * 100);
+                    return (
+                      <div key={stat.label}>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-bold text-slate-700">{stat.label}</span>
+                          <span className="text-xl font-black text-slate-900">{stat.value} ({percentage}%)</span>
+                        </div>
+                        <div className="w-full bg-slate-200 rounded-full h-3">
+                          <div
+                            className={`${stat.color} h-3 rounded-full transition-all duration-1000`}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+                <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                  <PieChart className="w-7 h-7 text-purple-500" />
+                  Missions par statut
+                </h2>
+                <div className="space-y-4">
+                  {[
+                    { label: 'En cours', value: statistics?.missions_in_progress || 0, color: 'bg-green-500' },
+                    { label: 'Terminées', value: statistics?.missions_completed || 0, color: 'bg-blue-500' },
+                    { label: 'Total', value: statistics?.total_missions || 0, color: 'bg-purple-500' },
+                  ].map((stat) => {
+                    const percentage = statistics?.total_missions ? Math.round((stat.value / statistics.total_missions) * 100) : 0;
+                    return (
+                      <div key={stat.label}>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-bold text-slate-700">{stat.label}</span>
+                          <span className="text-xl font-black text-slate-900">{stat.value} ({percentage}%)</span>
+                        </div>
+                        <div className="w-full bg-slate-200 rounded-full h-3">
+                          <div
+                            className={`${stat.color} h-3 rounded-full transition-all duration-1000`}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 shadow-xl">
+              <h2 className="text-2xl font-black mb-6 flex items-center gap-3 text-slate-900">
+                <Clock className="w-7 h-7 text-orange-500" />
+                Activité récente
+              </h2>
+              <div className="space-y-3">
+                {allUsers.slice(0, 10).map((user, i) => (
+                  <div
+                    key={user.id}
+                    style={{ animationDelay: `${i * 30}ms` }}
+                    className="flex items-center justify-between p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition animate-in slide-in-from-left"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-gradient-to-br from-teal-500 to-blue-500 rounded-full flex items-center justify-center text-white font-black">
+                        {user.email.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-900">{user.email}</p>
+                        <p className="text-sm text-slate-600">Inscrit {new Date(user.created_at).toLocaleDateString('fr-FR')}</p>
+                      </div>
+                    </div>
+                    {user.last_sign_in_at && (
+                      <span className="text-sm text-slate-500 font-semibold">
+                        Dernière connexion: {new Date(user.last_sign_in_at).toLocaleDateString('fr-FR')}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       {showGrantModal && selectedUser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-            <h3 className="text-2xl font-bold mb-4 text-slate-900">
-              {grantType === 'credits' ? 'Ajouter des crédits' : 'Gérer l\'abonnement'}
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl animate-in zoom-in duration-300">
+            <h3 className="text-3xl font-black mb-6 text-slate-900">
+              {grantType === 'credits' ? '💰 Ajouter des crédits' : '🎁 Gérer l\'abonnement'}
             </h3>
 
-            <div className="mb-4 p-4 bg-slate-50 rounded-lg">
-              <p className="text-sm text-slate-600">Utilisateur</p>
-              <p className="font-semibold text-slate-900">{selectedUser.email}</p>
+            <div className="mb-6 p-4 bg-gradient-to-r from-slate-50 to-slate-100 rounded-xl border-2 border-slate-200">
+              <p className="text-sm font-bold text-slate-600">Utilisateur</p>
+              <p className="text-lg font-black text-slate-900">{selectedUser.email}</p>
             </div>
 
             {grantType === 'credits' ? (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-black text-slate-700 mb-2">
                     Nombre de crédits
                   </label>
                   <input
@@ -1136,32 +1199,31 @@ export default function Admin() {
                     onChange={(e) => setGrantAmount(e.target.value)}
                     min="1"
                     placeholder="100"
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                    className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 font-bold text-lg"
                   />
                 </div>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-black text-slate-700 mb-2">
                     Plan
                   </label>
                   <select
                     value={grantPlan}
                     onChange={(e) => setGrantPlan(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                    className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 font-bold"
                   >
                     {shopPlans.map(plan => (
                       <option key={plan.name} value={plan.name}>
-                        {plan.name.charAt(0).toUpperCase() + plan.name.slice(1)} - {plan.credits_amount} crédits ({plan.price}€)
-                        {plan.name === 'pro' ? ' ⭐' : ''}
+                        {plan.name.toUpperCase()} - {plan.credits_amount} crédits ({plan.price}€)
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  <label className="block text-sm font-black text-slate-700 mb-2">
                     Durée (jours)
                   </label>
                   <input
@@ -1170,26 +1232,26 @@ export default function Admin() {
                     onChange={(e) => setGrantDuration(e.target.value)}
                     min="1"
                     placeholder="30"
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                    className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:ring-4 focus:ring-teal-200 focus:border-teal-500 font-bold text-lg"
                   />
                 </div>
               </div>
             )}
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 mt-8">
               <button
                 onClick={() => {
                   setShowGrantModal(false);
                   setSelectedUser(null);
                   setGrantAmount('');
                 }}
-                className="flex-1 px-4 py-3 bg-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-300 transition"
+                className="flex-1 px-4 py-3 bg-slate-200 text-slate-700 font-black rounded-xl hover:bg-slate-300 transition-all hover:shadow-lg"
               >
                 Annuler
               </button>
               <button
                 onClick={grantType === 'credits' ? handleGrantCredits : handleGrantSubscription}
-                className="flex-1 px-4 py-3 bg-gradient-to-r from-teal-500 to-blue-500 text-white font-semibold rounded-lg hover:from-teal-600 hover:to-blue-600 transition"
+                className="flex-1 px-4 py-3 bg-gradient-to-r from-teal-500 to-blue-500 text-white font-black rounded-xl hover:shadow-2xl transition-all hover:-translate-y-1"
               >
                 Confirmer
               </button>

@@ -168,6 +168,63 @@ export default function Shop() {
     return Coins;
   };
 
+  const getPackageColor = (name: string, isPopular: boolean) => {
+    if (isPopular) {
+      return {
+        gradient: 'from-teal-500 to-cyan-500',
+        iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-500',
+        border: 'border-teal-400 ring-4 ring-teal-100',
+        shadow: 'shadow-lg shadow-teal-300/50'
+      };
+    }
+    if (name.includes('Starter')) {
+      return {
+        gradient: 'from-slate-500 to-slate-600',
+        iconBg: 'bg-gradient-to-br from-slate-500 to-slate-600',
+        border: 'border-slate-300',
+        shadow: 'shadow-slate-200/50'
+      };
+    }
+    if (name.includes('Basic')) {
+      return {
+        gradient: 'from-blue-500 to-blue-600',
+        iconBg: 'bg-gradient-to-br from-blue-500 to-blue-600',
+        border: 'border-blue-300',
+        shadow: 'shadow-blue-200/50'
+      };
+    }
+    if (name.includes('Pro')) {
+      return {
+        gradient: 'from-orange-500 to-orange-600',
+        iconBg: 'bg-gradient-to-br from-orange-500 to-orange-600',
+        border: 'border-orange-300',
+        shadow: 'shadow-orange-200/50'
+      };
+    }
+    if (name.includes('Business')) {
+      return {
+        gradient: 'from-green-500 to-green-600',
+        iconBg: 'bg-gradient-to-br from-green-500 to-green-600',
+        border: 'border-green-300',
+        shadow: 'shadow-green-200/50'
+      };
+    }
+    if (name.includes('Enterprise')) {
+      return {
+        gradient: 'from-purple-500 to-purple-600',
+        iconBg: 'bg-gradient-to-br from-purple-500 to-purple-600',
+        border: 'border-purple-300',
+        shadow: 'shadow-purple-200/50'
+      };
+    }
+    return {
+      gradient: 'from-slate-700 to-slate-800',
+      iconBg: 'bg-gradient-to-br from-slate-500 to-slate-600',
+      border: 'border-slate-200',
+      shadow: 'shadow-slate-200/50'
+    };
+  };
+
   const getPackageFeatures = (pkg: CreditPackage) => {
     const features = [
       { icon: Coins, text: `${pkg.credits} crédits/mois` },
@@ -274,14 +331,15 @@ export default function Shop() {
           const isPopular = pkg.is_popular;
           const isProcessing = processingPackageId === pkg.id;
           const features = getPackageFeatures(pkg);
+          const colors = getPackageColor(pkg.name, isPopular);
 
           return (
             <div
               key={pkg.id}
               style={{ animationDelay: `${index * 100}ms` }}
               className={`relative backdrop-blur-xl bg-white border-2 rounded-2xl p-6 shadow-xl hover:shadow-depth-xl transition-all duration-300 hover:-translate-y-2 animate-in perspective-card slide-in-from-bottom ${
-                isPopular ? 'border-teal-400 ring-4 ring-teal-100 shadow-lg shadow-teal-300/50' : 'border-slate-200 shadow-slate-200/50'
-              }`}
+                colors.border
+              } ${colors.shadow}`}
             >
               {isPopular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-teal-500 to-cyan-500 text-white px-4 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
@@ -296,11 +354,7 @@ export default function Shop() {
                 </div>
               )}
 
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${
-                isPopular
-                  ? 'bg-gradient-to-br from-teal-500 to-cyan-500'
-                  : 'bg-gradient-to-br from-slate-500 to-slate-600'
-              }`}>
+              <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colors.iconBg}`}>
                 <Icon className="w-6 h-6 text-white" />
               </div>
 
@@ -328,10 +382,8 @@ export default function Shop() {
                   const FeatureIcon = feature.icon;
                   return (
                     <div key={idx} className="flex items-start gap-2 text-slate-700">
-                      <div className={`flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center mt-0.5 ${
-                        isPopular ? 'bg-teal-100' : 'bg-slate-100'
-                      }`}>
-                        <FeatureIcon className={`w-2.5 h-2.5 ${isPopular ? 'text-teal-600' : 'text-slate-600'}`} />
+                      <div className={`flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center mt-0.5 bg-${colors.gradient.split(' ')[0].replace('from-', '').replace('-500', '-100')}`}>
+                        <FeatureIcon className={`w-2.5 h-2.5 text-${colors.gradient.split(' ')[0].replace('from-', '').replace('-500', '-600')}`} />
                       </div>
                       <span className="text-xs">{feature.text}</span>
                     </div>
@@ -342,11 +394,7 @@ export default function Shop() {
               <button
                 onClick={() => handlePurchase(pkg)}
                 disabled={isProcessing}
-                className={`w-full py-3 rounded-lg font-bold transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm ${
-                  isPopular
-                    ? 'bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white shadow-lg hover:shadow-teal-500/50'
-                    : 'bg-gradient-to-r from-slate-700 to-slate-800 hover:from-slate-800 hover:to-slate-900 text-white shadow-lg'
-                }`}
+                className={`w-full py-3 rounded-lg font-bold transition-all duration-300 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm bg-gradient-to-r ${colors.gradient} hover:opacity-90 text-white shadow-lg`}
               >
                 {isProcessing ? (
                   <>

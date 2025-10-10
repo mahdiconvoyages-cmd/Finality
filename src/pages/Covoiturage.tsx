@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, MapPin, Calendar, Users, Clock, Star, Car, ArrowRight, PawPrint, Cigarette, Music } from 'lucide-react';
+import { Plus, Search, MapPin, Calendar, Users, Clock, Star, Car, ArrowRight, PawPrint, Cigarette, Music, MessageCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import blablacarImg from '../assets/blablacar.png';
+import CarpoolingMessaging from '../components/CarpoolingMessaging';
 
 interface Trip {
   id: string;
@@ -76,6 +77,9 @@ export default function Covoiturage() {
     seats_booked: '1',
     message: '',
   });
+
+  const [showMessaging, setShowMessaging] = useState(false);
+  const [messagingData, setMessagingData] = useState<{ tripId: string; userId: string; userName: string } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -514,6 +518,18 @@ export default function Covoiturage() {
           onBook={bookTrip}
           />
         )}
+
+        {showMessaging && messagingData && (
+          <CarpoolingMessaging
+            tripId={messagingData.tripId}
+            otherUserId={messagingData.userId}
+            otherUserName={messagingData.userName}
+            onClose={() => {
+              setShowMessaging(false);
+              setMessagingData(null);
+            }}
+          />
+        )}
       </div>
       </div>
     </div>
@@ -521,9 +537,12 @@ export default function Covoiturage() {
 }
 
 function TripCard({ trip, isOwner = false, onBook }: { trip: Trip; isOwner?: boolean; onBook?: () => void }) {
+  const { user } = useAuth();
+  const [showMessaging, setShowMessaging] = useState(false);
   const departureDate = new Date(trip.departure_datetime);
 
   return (
+    <>
     <div className="bg-white border border-slate-200 rounded-xl p-6 hover:shadow-lg transition">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
@@ -610,12 +629,21 @@ function TripCard({ trip, isOwner = false, onBook }: { trip: Trip; isOwner?: boo
           </div>
           <p className="text-xs text-slate-600 mb-4">par place</p>
           {!isOwner && onBook && trip.status === 'active' && (
-            <button
-              onClick={onBook}
-              className="px-6 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:shadow-lg transition"
-            >
-              Réserver
-            </button>
+            <div className="space-y-2">
+              <button
+                onClick={onBook}
+                className="w-full px-6 py-2 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-lg font-semibold hover:shadow-lg transition"
+              >
+                Réserver
+              </button>
+              <button
+                onClick={() => setShowMessaging(true)}
+                className="w-full px-6 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Contacter
+              </button>
+            </div>
           )}
           {isOwner && (
             <Link
@@ -634,6 +662,16 @@ function TripCard({ trip, isOwner = false, onBook }: { trip: Trip; isOwner?: boo
         </div>
       )}
     </div>
+
+    {showMessaging && user && trip.driver_id !== user.id && (
+      <CarpoolingMessaging
+        tripId={trip.id}
+        otherUserId={trip.driver_id}
+        otherUserName={trip.driver.full_name}
+        onClose={() => setShowMessaging(false)}
+      />
+    )}
+    </>
   );
 }
 

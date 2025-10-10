@@ -165,6 +165,57 @@ export default function ChatAssistant() {
     }
 
     try {
+      // Vérifier si demande support humain
+      const wantsHumanSupport = userMessage.toLowerCase().includes('humain') ||
+                                userMessage.toLowerCase().includes('support') ||
+                                userMessage.toLowerCase().includes('aide human') ||
+                                userMessage.toLowerCase().includes('parler avec');
+
+      if (wantsHumanSupport) {
+        // Demander détails
+        const detailsMsg: AIMessage = {
+          role: 'assistant',
+          content: `Je comprends que vous souhaitez parler avec notre équipe support.\n\n` +
+                   `Pour vous aider au mieux, pouvez-vous me donner plus de détails sur votre demande ?\n\n` +
+                   `📋 Décrivez précisément :\n` +
+                   `• Le problème rencontré\n` +
+                   `• Ce que vous avez déjà essayé\n` +
+                   `• Le résultat attendu\n\n` +
+                   `Une fois que vous aurez fourni ces informations, je transmettrai votre demande à notre équipe qui vous recontactera rapidement.`
+        };
+        setMessages(prev => [...prev, detailsMsg]);
+        if (conversationId) {
+          await saveMessage(conversationId, 'assistant', detailsMsg.content);
+        }
+        setLoading(false);
+        return;
+      }
+
+      // Vérifier si c'est une réponse détaillée après demande support
+      const lastMessages = messages.slice(-2);
+      const askedForDetails = lastMessages.some(m =>
+        m.role === 'assistant' && m.content.includes('décrivez précisément')
+      );
+
+      if (askedForDetails && userMessage.length > 50) {
+        // Créer ticket support
+        await createSupportTicket(userMessage, conversationId);
+
+        const ticketMsg: AIMessage = {
+          role: 'assistant',
+          content: `✅ Parfait ! J'ai bien transmis votre demande à notre équipe support.\n\n` +
+                   `📩 Votre ticket a été créé avec priorité MOYENNE.\n\n` +
+                   `⏱️ Notre équipe vous répondra dans les plus brefs délais (généralement sous 2h pendant les heures ouvrables).\n\n` +
+                   `En attendant, je reste disponible pour répondre à vos autres questions !`
+        };
+        setMessages(prev => [...prev, ticketMsg]);
+        if (conversationId) {
+          await saveMessage(conversationId, 'assistant', ticketMsg.content);
+        }
+        setLoading(false);
+        return;
+      }
+
       // Analyser l'intention
       const intent = await analyzeIntent(userMessage);
 
@@ -193,6 +244,31 @@ export default function ChatAssistant() {
     }
   };
 
+  const createSupportTicket = async (description: string, conversationId: string | null) => {
+    if (!user) return;
+
+    try {
+      // Créer le titre depuis la description
+      const title = description.slice(0, 100) + (description.length > 100 ? '...' : '');
+
+      const { error } = await supabase
+        .from('support_tickets')
+        .insert({
+          user_id: user.id,
+          title,
+          description,
+          conversation_id: conversationId,
+          priority: 'medium',
+          category: 'general',
+          status: 'pending'
+        });
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error creating support ticket:', error);
+    }
+  };
+
   const handleAction = async (intent: any) => {
     // Exécuter action basée sur l'intention
     if (intent.intent === 'create_mission') {
@@ -212,7 +288,7 @@ export default function ChatAssistant() {
     { label: 'Créer une mission', prompt: 'Je veux créer une nouvelle mission de transport' },
     { label: 'Mes factures', prompt: 'Montre-moi mes factures en attente de paiement' },
     { label: 'Optimiser tournées', prompt: 'Comment optimiser mes tournées cette semaine ?' },
-    { label: 'État de la flotte', prompt: 'Quel est l\'état de ma flotte actuellement ?' },
+    { label: '👤 Parler à un humain', prompt: 'Je souhaite parler avec le support humain' },
   ];
 
   if (!open) {
@@ -235,9 +311,9 @@ export default function ChatAssistant() {
         <div>
           <h3 className="font-bold flex items-center gap-2">
             <Sparkles className="w-5 h-5" />
-            Assistant FleetCheck
+            xCrackz Agent
           </h3>
-          <p className="text-xs opacity-90">Propulsé par DeepSeek V3</p>
+          <p className="text-xs opacity-90">Assistant IA FleetCheck</p>
         </div>
         <div className="flex items-center gap-2">
           <button

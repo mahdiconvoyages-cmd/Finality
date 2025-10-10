@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FloatingParticles from './FloatingParticles';
-import SupportChat from './SupportChat';
+import ChatAssistant from './ChatAssistant';
 import { LayoutDashboard, Users, FileText, Car, Settings, BarChart3, LogOut, Menu, X, CircleUser as UserCircle, MapPin, ShoppingBag, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAdmin } from '../hooks/useAdmin';
@@ -287,7 +287,7 @@ export default function Layout({ children }: LayoutProps) {
         </main>
       </div>
 
-      <SupportChat />
+      {user && <ChatAssistant />}
     </div>
   );
 }

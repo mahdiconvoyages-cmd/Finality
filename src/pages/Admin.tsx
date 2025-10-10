@@ -208,11 +208,27 @@ export default function Admin() {
         return;
       }
 
-      const usersWithData = (data || []).map(user => ({
-        ...user,
-        credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
-        subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
-      }));
+      const usersWithData = (data || []).map(user => {
+        const mappedUser = {
+          ...user,
+          credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
+          subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
+        };
+
+        // Debug: afficher les données pour le premier utilisateur
+        if (data.indexOf(user) === 0) {
+          console.log('Premier utilisateur:', {
+            email: user.email,
+            rawSubscription: user.subscription,
+            mappedSubscription: mappedUser.subscription
+          });
+        }
+
+        return mappedUser;
+      });
+
+      console.log('Total utilisateurs chargés:', usersWithData.length);
+      console.log('Utilisateurs avec abonnement actif:', usersWithData.filter(u => u.subscription?.status === 'active').length);
 
       setAllUsers(usersWithData);
       setFilteredUsers(usersWithData);

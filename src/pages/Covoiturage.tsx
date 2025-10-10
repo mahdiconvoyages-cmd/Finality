@@ -283,26 +283,25 @@ export default function Covoiturage() {
   };
 
   return (
-    <div className="relative min-h-screen">
-      <div className="fixed inset-0 z-0">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="relative h-80 overflow-hidden rounded-b-3xl shadow-2xl">
         <img
           src={blablacarImg}
           alt="Covoiturage"
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm"></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-blue-900/60 via-cyan-900/50 to-slate-900/70"></div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
+          <h1 className="text-6xl font-bold mb-4 drop-shadow-2xl animate-in slide-in-from-top duration-700">
+            Covoiturage
+          </h1>
+          <p className="text-2xl drop-shadow-lg animate-in slide-in-from-bottom duration-700">Partagez vos trajets et économisez !</p>
+        </div>
       </div>
 
-      <div className="relative z-10 space-y-6">
-        <div className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white py-12 px-6 rounded-3xl shadow-xl">
-          <div className="text-center">
-            <h1 className="text-5xl font-bold mb-4 drop-shadow-lg">
-              Covoiturage
-            </h1>
-            <p className="text-xl drop-shadow-md">Partagez vos trajets et économisez !</p>
-          </div>
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-10 space-y-6">
 
+        <div className="bg-white rounded-2xl shadow-xl p-6">
         <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
@@ -318,8 +317,10 @@ export default function Covoiturage() {
           Publier un trajet
         </button>
       </div>
+        </div>
 
-      <div className="flex gap-2 border-b border-slate-200">
+        <div className="bg-white rounded-2xl shadow-xl p-6">
+        <div className="flex gap-2 border-b border-slate-200">
         <button
           onClick={() => setActiveTab('search')}
           className={`px-6 py-3 font-semibold transition ${
@@ -353,10 +354,10 @@ export default function Covoiturage() {
           <Users className="w-5 h-5 inline mr-2" />
           Mes réservations
         </button>
-      </div>
+        </div>
 
-      {activeTab === 'search' && (
-        <div className="space-y-6">
+        {activeTab === 'search' && (
+          <div className="space-y-6">
           <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-lg">
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div>
@@ -449,11 +450,11 @@ export default function Covoiturage() {
               ))
             )}
           </div>
-        </div>
-      )}
+          </div>
+        )}
 
-      {activeTab === 'my-trips' && (
-        <div className="space-y-4">
+        {activeTab === 'my-trips' && (
+          <div className="space-y-4">
           {loading ? (
             <div className="text-center py-12">Loading...</div>
           ) : myTrips.length === 0 ? (
@@ -472,11 +473,11 @@ export default function Covoiturage() {
               <TripCard key={trip.id} trip={trip} isOwner />
             ))
           )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {activeTab === 'my-bookings' && (
-        <div className="space-y-4">
+        {activeTab === 'my-bookings' && (
+          <div className="space-y-4">
           {loading ? (
             <div className="text-center py-12">Loading...</div>
           ) : myBookings.length === 0 ? (
@@ -489,20 +490,20 @@ export default function Covoiturage() {
               <BookingCard key={booking.id} booking={booking} />
             ))
           )}
-        </div>
-      )}
+          </div>
+        )}
 
-      {showCreateModal && (
-        <CreateTripModal
+        {showCreateModal && (
+          <CreateTripModal
           formData={formData}
           setFormData={setFormData}
           onClose={() => setShowCreateModal(false)}
           onCreate={createTrip}
-        />
-      )}
+          />
+        )}
 
-      {showBookingModal && selectedTrip && (
-        <BookingModal
+        {showBookingModal && selectedTrip && (
+          <BookingModal
           trip={selectedTrip}
           bookingData={bookingData}
           setBookingData={setBookingData}
@@ -511,8 +512,9 @@ export default function Covoiturage() {
             setSelectedTrip(null);
           }}
           onBook={bookTrip}
-        />
-      )}
+          />
+        )}
+      </div>
       </div>
     </div>
   );

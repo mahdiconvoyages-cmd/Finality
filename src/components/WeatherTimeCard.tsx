@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Clock, MapPin, CloudRain } from 'lucide-react';
+import { Clock, MapPin, CloudRain, AlertCircle } from 'lucide-react';
+import { showToast } from './Toast';
 
 interface WeatherData {
   temp: number;
@@ -12,6 +13,7 @@ export default function WeatherTimeCard() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -26,13 +28,26 @@ export default function WeatherTimeCard() {
   }, []);
 
   const loadWeather = async () => {
+    const API_KEY = 'e44f8d3c5dbe39dd74cf5e4ad74f1d3d';
+
     try {
+      if (!navigator.geolocation) {
+        throw new Error('Géolocalisation non supportée');
+      }
+
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject);
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          reject,
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 300000
+          }
+        );
       });
 
       const { latitude, longitude } = position.coords;
-      const API_KEY = 'e44f8d3c5dbe39dd74cf5e4ad74f1d3d';
       const response = await fetch(
         `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${API_KEY}&units=metric&lang=fr`
       );
@@ -59,11 +74,50 @@ export default function WeatherTimeCard() {
         icon: weatherIcons[data.weather[0].icon] || '🌤️',
         city: data.name,
       });
+      setError(false);
     } catch (error) {
-      console.error('Error loading weather:', error);
+      console.warn('Géolocalisation refusée, utilisation de Paris par défaut');
+
+      try {
+        const response = await fetch(
+          `https://api.openweathermap.org/data/2.5/weather?q=Paris,fr&appid=${API_KEY}&units=metric&lang=fr`
+        );
+
+        if (!response.ok) throw new Error('Weather API error');
+
+        const data = await response.json();
+
+        const weatherIcons: { [key: string]: string } = {
+          '01d': '☀️', '01n': '🌙',
+          '02d': '⛅', '02n': '☁️',
+          '03d': '☁️', '03n': '☁️',
+          '04d': '☁️', '04n': '☁️',
+          '09d': '🌧️', '09n': '🌧️',
+          '10d': '🌦️', '10n': '🌧️',
+          '11d': '⛈️', '11n': '⛈️',
+          '13d': '🌨️', '13n': '🌨️',
+          '50d': '🌫️', '50n': '🌫️',
+        };
+
+        setWeather({
+          temp: Math.round(data.main.temp),
+          description: data.weather[0].description,
+          icon: weatherIcons[data.weather[0].icon] || '🌤️',
+          city: data.name,
+        });
+        setError(false);
+      } catch (apiError) {
+        console.error('Error loading weather:', apiError);
+        setError(true);
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const requestLocation = () => {
+    setLoading(true);
+    loadWeather();
   };
 
   if (loading) {
@@ -109,7 +163,7 @@ export default function WeatherTimeCard() {
           </p>
         </div>
 
-        {weather && (
+        {weather && !error && (
           <div className="pt-3 border-t border-sky-400/20">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -121,6 +175,21 @@ export default function WeatherTimeCard() {
                 <p className="text-xs text-slate-600 capitalize">{weather.description}</p>
               </div>
             </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="pt-3 border-t border-sky-400/20">
+            <div className="flex items-center gap-2 text-amber-600 mb-2">
+              <AlertCircle className="w-4 h-4" />
+              <span className="text-xs font-semibold">Météo indisponible</span>
+            </div>
+            <button
+              onClick={requestLocation}
+              className="w-full px-3 py-2 bg-sky-500 text-white text-sm font-semibold rounded-lg hover:bg-sky-600 transition"
+            >
+              Autoriser la localisation
+            </button>
           </div>
         )}
       </div>

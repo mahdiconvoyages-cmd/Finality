@@ -25,7 +25,7 @@ export default function PlanCreditsCard() {
           .maybeSingle(),
         supabase
           .from('subscriptions')
-          .select('plan_name')
+          .select('plan')
           .eq('user_id', user.id)
           .eq('status', 'active')
           .maybeSingle()
@@ -33,10 +33,19 @@ export default function PlanCreditsCard() {
 
       if (creditsResult.data?.balance !== undefined) {
         setCredits(creditsResult.data.balance);
+      } else {
+        setCredits(0);
       }
 
-      if (subscriptionResult.data?.plan_name) {
-        setPlanName(subscriptionResult.data.plan_name);
+      if (subscriptionResult.data?.plan) {
+        const planNames: { [key: string]: string } = {
+          'free': 'Gratuit',
+          'basic': 'Basique',
+          'pro': 'Pro',
+          'premium': 'Premium',
+          'enterprise': 'Enterprise'
+        };
+        setPlanName(planNames[subscriptionResult.data.plan] || subscriptionResult.data.plan);
       }
     } catch (error) {
       console.error('Error loading plan and credits:', error);

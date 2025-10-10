@@ -15,9 +15,18 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const mollieApiKey = Deno.env.get('MOLLIE_API_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const mollieApiKey = Deno.env.get('MOLLIE_API_KEY');
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error('Configuration Supabase manquante');
+    }
+
+    if (!mollieApiKey) {
+      throw new Error('Clé API Mollie non configurée');
+    }
+
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const { id: paymentId } = await req.json();

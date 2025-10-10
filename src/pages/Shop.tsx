@@ -113,7 +113,10 @@ export default function Shop() {
   };
 
   const handlePurchase = async (pkg: CreditPackage) => {
-    if (!user) return;
+    if (!user) {
+      alert('Vous devez être connecté pour effectuer un achat.');
+      return;
+    }
 
     setProcessingPackageId(pkg.id);
 
@@ -132,16 +135,25 @@ export default function Shop() {
         }),
       });
 
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Payment error:', errorData);
+        throw new Error(errorData.error || 'Erreur lors de la création du paiement');
+      }
+
       const data = await response.json();
 
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
+      } else if (data.error) {
+        throw new Error(data.error);
       } else {
-        throw new Error('Erreur lors de la création du paiement');
+        throw new Error('URL de paiement non reçue');
       }
     } catch (error) {
       console.error('Error creating payment:', error);
-      alert('Une erreur est survenue lors du paiement. Veuillez réessayer.');
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+      alert(`Une erreur est survenue lors du paiement:\n${errorMessage}\n\nVeuillez vérifier la configuration Mollie ou contacter le support.`);
     } finally {
       setProcessingPackageId(null);
     }

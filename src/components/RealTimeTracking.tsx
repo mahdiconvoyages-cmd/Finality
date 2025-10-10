@@ -30,8 +30,8 @@ export default function RealTimeTracking({ missionId, onClose }: RealTimeTrackin
   const [latestLocation, setLatestLocation] = useState<LocationPoint | null>(null);
   const [loading, setLoading] = useState(true);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<any>(null);
+  const markerRef = useRef<any>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -100,8 +100,9 @@ export default function RealTimeTracking({ missionId, onClose }: RealTimeTrackin
   };
 
   const initializeMap = (lat: number, lng: number) => {
-    if (!mapContainerRef.current || mapLoaded) return;
+    if (!mapContainerRef.current || mapLoaded || typeof window === 'undefined' || !(window as any).google) return;
 
+    const google = (window as any).google;
     const map = new google.maps.Map(mapContainerRef.current, {
       center: { lat, lng },
       zoom: 15,

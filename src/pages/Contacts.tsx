@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Plus, Search, Users, Phone, Mail, Building, Trash2, Calendar, Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { getContactCalendarAccess, shareCalendarWithContact, getMySharedPermissions, revokeCalendarAccess, type CalendarAccess } from '../services/calendarService';
+import { getContactCalendarAccess, shareCalendarWithContact, type CalendarAccess } from '../services/calendarService';
 import CalendarView from '../components/CalendarView';
 
 interface Contact {
   id: string;
   type: string;
+  category?: string;
   name: string;
   email: string;
   phone: string;

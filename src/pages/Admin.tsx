@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation, MessageCircle } from 'lucide-react';
+import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
@@ -45,7 +45,7 @@ interface Transaction {
   created_at: string;
   profiles: {
     email: string;
-  };
+  } | { email: string }[];
 }
 
 export default function Admin() {
@@ -199,7 +199,11 @@ export default function Admin() {
       .limit(5);
 
     if (error) throw error;
-    setRecentTransactions(data || []);
+    const formattedData = (data || []).map(t => ({
+      ...t,
+      profiles: Array.isArray(t.profiles) ? t.profiles[0] : t.profiles
+    }));
+    setRecentTransactions(formattedData as Transaction[]);
   };
 
   const handleToggleAdmin = async (userId: string, currentStatus: boolean) => {
@@ -537,7 +541,7 @@ export default function Admin() {
                   className="flex items-center justify-between p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition animate-in slide-in-from-bottom"
                 >
                   <div>
-                    <p className="font-semibold text-slate-900">{transaction.profiles?.email}</p>
+                    <p className="font-semibold text-slate-900">{Array.isArray(transaction.profiles) ? transaction.profiles[0]?.email : transaction.profiles?.email}</p>
                     <p className="text-sm text-slate-600">{transaction.credits} crédits</p>
                   </div>
                   <div className="text-right">

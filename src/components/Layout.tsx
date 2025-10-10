@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FloatingParticles from './FloatingParticles';
 import SupportChat from './SupportChat';
-import { LayoutDashboard, Truck, Users, FileText, Car, Settings, BarChart3, LogOut, Menu, X, CircleUser as UserCircle, MapPin, ShoppingBag, Shield } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, Car, Settings, BarChart3, LogOut, Menu, X, CircleUser as UserCircle, MapPin, ShoppingBag, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAdmin } from '../hooks/useAdmin';
 import { useState, useEffect } from 'react';

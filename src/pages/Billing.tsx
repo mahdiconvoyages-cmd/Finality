@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Download, Eye, Send, FileText, Calendar, Euro, User, X, Check, Clock, AlertCircle, Building2, FileCheck, TrendingUp, ChevronRight } from 'lucide-react';
+import { Plus, Search, Download, Eye, Send, FileText, Euro, X, Check, Clock, Building2, FileCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import ClientSelector from '../components/ClientSelector';
@@ -32,6 +32,7 @@ interface Quote {
   client_name: string;
   client_email: string;
   client_siret: string;
+  client_address: string;
   issue_date: string;
   valid_until: string;
   status: string;
@@ -51,15 +52,6 @@ interface DocumentItem {
   amount: number;
 }
 
-interface CompanyInfo {
-  denomination: string;
-  siege: {
-    siret: string;
-    adresse: string;
-    code_postal: string;
-    libelle_commune: string;
-  };
-}
 
 interface Client {
   id: string;
@@ -84,8 +76,6 @@ export default function BillingModern() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showModal, setShowModal] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [selectedDocument, setSelectedDocument] = useState<Invoice | Quote | null>(null);
   const [showLegalMenu, setShowLegalMenu] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -165,31 +155,6 @@ export default function BillingModern() {
     }
   };
 
-  const searchCompanyBySiret = async (siret: string) => {
-    const cleanSiret = siret.replace(/\s/g, '');
-    if (cleanSiret.length !== 14) return;
-
-    setSiretLoading(true);
-    try {
-      const response = await fetch(`https://entreprise.data.gouv.fr/api/sirene/v3/etablissements/${cleanSiret}`);
-      if (!response.ok) throw new Error('SIRET non trouvé');
-
-      const data = await response.json();
-      const company: CompanyInfo = data.etablissement;
-
-      setFormData({
-        ...formData,
-        client_name: company.denomination || company.siege.adresse,
-        client_siret: company.siege.siret,
-        client_address: `${company.siege.adresse}, ${company.siege.code_postal} ${company.siege.libelle_commune}`,
-      });
-    } catch (error) {
-      console.error('Error fetching company:', error);
-      alert('SIRET non trouvé ou API INSEE indisponible');
-    } finally {
-      setSiretLoading(false);
-    }
-  };
 
   const calculateItemAmount = (item: DocumentItem) => item.quantity * item.unit_price;
   const calculateSubtotal = () => items.reduce((sum, item) => sum + calculateItemAmount(item), 0);

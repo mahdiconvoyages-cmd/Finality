@@ -9,33 +9,11 @@ interface TooltipProps {
 
 export default function Tooltip({ content, children, delay = 300, position = 'top' }: TooltipProps) {
   const [show, setShow] = useState(false);
-  const [coords, setCoords] = useState({ x: 0, y: 0 });
   const timeoutRef = useRef<number>();
   const targetRef = useRef<HTMLDivElement>(null);
 
   const handleMouseEnter = () => {
     timeoutRef.current = window.setTimeout(() => {
-      if (targetRef.current) {
-        const rect = targetRef.current.getBoundingClientRect();
-        let x = rect.left + rect.width / 2;
-        let y = rect.top;
-
-        switch (position) {
-          case 'bottom':
-            y = rect.bottom;
-            break;
-          case 'left':
-            x = rect.left;
-            y = rect.top + rect.height / 2;
-            break;
-          case 'right':
-            x = rect.right;
-            y = rect.top + rect.height / 2;
-            break;
-        }
-
-        setCoords({ x, y });
-      }
       setShow(true);
     }, delay);
   };

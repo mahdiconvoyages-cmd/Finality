@@ -36,7 +36,7 @@ export default function PhotoUpload({
         const fileName = `${category}_${Date.now()}_${i}.${fileExt}`;
         const filePath = `inspections/${fileName}`;
 
-        const { error: uploadError, data } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('inspection-photos')
           .upload(filePath, file);
 

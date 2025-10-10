@@ -10,7 +10,6 @@ export default function ProgressCircle({
   percentage,
   size = 120,
   strokeWidth = 8,
-  color = 'from-teal-500 to-cyan-500',
   label,
 }: ProgressCircleProps) {
   const radius = (size - strokeWidth) / 2;

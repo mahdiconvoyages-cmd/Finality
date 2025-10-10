@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Check, Loader, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Camera, Loader, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
@@ -31,7 +31,6 @@ export default function InspectionArrival() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [mission, setMission] = useState<Mission | null>(null);
-  const [inspection, setInspection] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -284,26 +283,27 @@ export default function InspectionArrival() {
         }
       }
 
-      if (scannedDocument?.file) {
-        const fileExt = scannedDocument.file.name.split('.').pop();
-        const fileName = `${arrivalInspection.id}-document-${Date.now()}.${fileExt}`;
-        const filePath = `inspections/documents/${fileName}`;
+      // Document scanning feature - to be implemented
+      // if (scannedDocument?.file) {
+      //   const fileExt = scannedDocument.file.name.split('.').pop();
+      //   const fileName = `${arrivalInspection.id}-document-${Date.now()}.${fileExt}`;
+      //   const filePath = `inspections/documents/${fileName}`;
 
-        const { error: uploadError } = await supabase.storage
-          .from('inspection-photos')
-          .upload(filePath, scannedDocument.file);
+      //   const { error: uploadError } = await supabase.storage
+      //     .from('inspection-photos')
+      //     .upload(filePath, scannedDocument.file);
 
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage
-            .from('inspection-photos')
-            .getPublicUrl(filePath);
+      //   if (!uploadError) {
+      //     const { data: urlData } = supabase.storage
+      //       .from('inspection-photos')
+      //       .getPublicUrl(filePath);
 
-          await supabase
-            .from('vehicle_inspections')
-            .update({ scanned_document_url: urlData.publicUrl })
-            .eq('id', arrivalInspection.id);
-        }
-      }
+      //     await supabase
+      //       .from('vehicle_inspections')
+      //       .update({ scanned_document_url: urlData.publicUrl })
+      //       .eq('id', arrivalInspection.id);
+      //   }
+      // }
 
       await supabase
         .from('missions')

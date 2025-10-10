@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, FileText, Download, Camera, CheckCircle } from 'lucide-react';
+import { X, Download, Camera, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { generateInspectionPDF } from '../services/inspectionPdfGenerator';
 
@@ -17,6 +17,7 @@ interface VehicleInspection {
   fuel_level: number;
   mileage_km: number;
   notes: string;
+  signature_url?: string | null | undefined;
   signature_client_departure: string | null;
   signature_client_departure_name: string | null;
   signature_client_arrival: string | null;

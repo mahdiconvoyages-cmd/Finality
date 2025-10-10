@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, X, Clock, MapPin, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { getCalendarEvents, createCalendarEvent, updateCalendarEvent, deleteCalendarEvent, type CalendarEvent } from '../services/calendarService';
 
 interface CalendarViewProps {
@@ -16,7 +16,6 @@ export default function CalendarView({ ownerId, ownerName, canEdit, canDelete, o
   const [loading, setLoading] = useState(true);
   const [showEventModal, setShowEventModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
-  const [viewMode, setViewMode] = useState<'month' | 'week' | 'day'>('month');
 
   const [eventForm, setEventForm] = useState({
     title: '',

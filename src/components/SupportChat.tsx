@@ -57,17 +57,19 @@ export default function SupportChat() {
   const checkUnreadMessages = async () => {
     if (!user) return;
 
+    const { data: conversations } = await supabase
+      .from('support_conversations')
+      .select('id')
+      .eq('user_id', user.id);
+
+    const conversationIds = conversations?.map(c => c.id) || [];
+
     const { count } = await supabase
       .from('support_messages')
       .select('*', { count: 'exact', head: true })
       .eq('sender_type', 'admin')
       .is('read_at', null)
-      .in('conversation_id',
-        supabase
-          .from('support_conversations')
-          .select('id')
-          .eq('user_id', user.id)
-      );
+      .in('conversation_id', conversationIds);
 
     setUnreadCount(count || 0);
   };

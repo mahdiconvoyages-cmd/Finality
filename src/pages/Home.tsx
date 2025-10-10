@@ -1,13 +1,6 @@
 import { Truck, Camera, FileText, Store, Users, TrendingUp, Star, Check, MapPin, Clock, Shield, Zap, BarChart3, Bell } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import ImageCarousel from '../components/ImageCarousel';
-
-import blablacarImg from '../assets/blablacar.png';
-import gemini1Img from '../assets/Gemini_Generated_Image_1hbhq11hbhq11hbh (1).png';
-import chatgptImg from '../assets/ChatGPT Image 10 oct. 2025, 00_07_41.png';
-import geminiMImg from '../assets/Gemini_Generated_Image_m3h3srm3h3srm3h3.png';
-
-const carouselImages = [blablacarImg, gemini1Img, chatgptImg, geminiMImg];
+import FloatingParticles from '../components/FloatingParticles';
 
 export default function Home() {
   return (
@@ -53,8 +46,11 @@ export default function Home() {
 
       <section className="relative min-h-screen flex items-center overflow-hidden pt-20">
         <div className="absolute inset-0 z-0">
-          <ImageCarousel images={carouselImages} interval={3500} />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/50 via-slate-900/40 to-slate-900/50"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-blue-900/20 to-slate-900">
+            <FloatingParticles />
+          </div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(20,184,166,0.1),transparent_50%)]"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(6,182,212,0.1),transparent_50%)]"></div>
         </div>
 
         <div className="container mx-auto px-6 py-20 relative z-10">

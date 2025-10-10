@@ -58,6 +58,7 @@ export default function Admin() {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [subscriptionFilter, setSubscriptionFilter] = useState<'all' | 'free' | 'pro' | 'business' | 'none'>('all');
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tracking' | 'support'>('overview');
   const [trackingMissions, setTrackingMissions] = useState<any[]>([]);
   const [supportCount, setSupportCount] = useState(0);
@@ -74,13 +75,24 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    const filtered = allUsers.filter(user =>
+    let filtered = allUsers.filter(user =>
       user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.company_name?.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    // Filtre par abonnement
+    if (subscriptionFilter !== 'all') {
+      filtered = filtered.filter(user => {
+        if (subscriptionFilter === 'none') {
+          return !user.subscription || user.subscription.status !== 'active';
+        }
+        return user.subscription?.plan === subscriptionFilter && user.subscription?.status === 'active';
+      });
+    }
+
     setFilteredUsers(filtered);
-  }, [searchQuery, allUsers]);
+  }, [searchQuery, subscriptionFilter, allUsers]);
 
   const loadAdminData = async () => {
     try {
@@ -643,6 +655,39 @@ export default function Admin() {
             </div>
           </div>
 
+          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-left duration-700">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
+              <Package className="w-6 h-6 text-purple-600" />
+              Répartition des Abonnements
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="text-center p-4 bg-purple-50 rounded-lg border border-purple-200">
+                <div className="text-3xl font-bold text-purple-600">
+                  {allUsers.filter(u => u.subscription?.plan === 'business' && u.subscription.status === 'active').length}
+                </div>
+                <div className="text-sm font-semibold text-purple-900 mt-2">BUSINESS</div>
+              </div>
+              <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="text-3xl font-bold text-blue-600">
+                  {allUsers.filter(u => u.subscription?.plan === 'pro' && u.subscription.status === 'active').length}
+                </div>
+                <div className="text-sm font-semibold text-blue-900 mt-2">PRO</div>
+              </div>
+              <div className="text-center p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="text-3xl font-bold text-gray-600">
+                  {allUsers.filter(u => u.subscription?.plan === 'free' && u.subscription.status === 'active').length}
+                </div>
+                <div className="text-sm font-semibold text-gray-900 mt-2">FREE</div>
+              </div>
+              <div className="text-center p-4 bg-red-50 rounded-lg border border-red-200">
+                <div className="text-3xl font-bold text-red-600">
+                  {allUsers.filter(u => !u.subscription || u.subscription.status !== 'active').length}
+                </div>
+                <div className="text-sm font-semibold text-red-900 mt-2">SANS ABN.</div>
+              </div>
+            </div>
+          </div>
+
           <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm animate-in slide-in-from-right duration-700">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-3 text-slate-900">
               <ShoppingCart className="w-6 h-6 text-green-600" />
@@ -692,6 +737,17 @@ export default function Admin() {
                   className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                 />
               </div>
+              <select
+                value={subscriptionFilter}
+                onChange={(e) => setSubscriptionFilter(e.target.value as any)}
+                className="px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white"
+              >
+                <option value="all">Tous les abonnements</option>
+                <option value="business">BUSINESS</option>
+                <option value="pro">PRO</option>
+                <option value="free">FREE</option>
+                <option value="none">Sans abonnement</option>
+              </select>
             </div>
 
             <div className="overflow-x-auto">
@@ -745,21 +801,47 @@ export default function Admin() {
                       </td>
                       <td className="py-4 px-4">
                         {user.subscription ? (
-                          <div className="flex items-center gap-2">
-                            <span className={`inline-block px-2 py-1 text-xs font-semibold rounded-full ${
-                              user.subscription.status === 'active'
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-gray-100 text-gray-700'
-                            }`}>
-                              {user.subscription.plan}
-                            </span>
-                            <button
-                              onClick={() => openGrantModal(user, 'subscription')}
-                              className="p-1 hover:bg-teal-100 rounded transition"
-                              title="Gérer l'abonnement"
-                            >
-                              <Gift className="w-4 h-4 text-teal-600" />
-                            </button>
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-2">
+                              <span className={`inline-block px-3 py-1 text-xs font-bold rounded-full ${
+                                user.subscription.plan === 'business'
+                                  ? 'bg-purple-100 text-purple-700'
+                                  : user.subscription.plan === 'pro'
+                                  ? 'bg-blue-100 text-blue-700'
+                                  : 'bg-gray-100 text-gray-700'
+                              }`}>
+                                {user.subscription.plan?.toUpperCase() || 'FREE'}
+                              </span>
+                              <span className={`inline-block px-2 py-1 text-xs font-semibold rounded ${
+                                user.subscription.status === 'active'
+                                  ? 'bg-green-100 text-green-700'
+                                  : 'bg-red-100 text-red-700'
+                              }`}>
+                                {user.subscription.status === 'active' ? '✓ Actif' : '✗ Inactif'}
+                              </span>
+                              <button
+                                onClick={() => openGrantModal(user, 'subscription')}
+                                className="p-1 hover:bg-teal-100 rounded transition"
+                                title="Gérer l'abonnement"
+                              >
+                                <Gift className="w-4 h-4 text-teal-600" />
+                              </button>
+                            </div>
+                            {user.subscription.current_period_end && (
+                              <div className="text-xs text-gray-500">
+                                Expire: {new Date(user.subscription.current_period_end).toLocaleDateString('fr-FR', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric'
+                                })}
+                                {(() => {
+                                  const daysLeft = Math.ceil((new Date(user.subscription.current_period_end).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                                  return daysLeft > 0
+                                    ? ` (${daysLeft}j restants)`
+                                    : ' (Expiré)';
+                                })()}
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <button
@@ -767,7 +849,7 @@ export default function Admin() {
                             className="flex items-center gap-1 text-sm text-teal-600 hover:text-teal-700 font-semibold"
                           >
                             <Plus className="w-4 h-4" />
-                            Ajouter
+                            Aucun abonnement
                           </button>
                         )}
                       </td>

@@ -5,6 +5,8 @@ import AdminRoute from './components/AdminRoute';
 import Layout from './components/Layout';
 
 import Home from './pages/Home';
+import Legal from './pages/Legal';
+import About from './pages/About';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
@@ -33,6 +35,8 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/legal" element={<Legal />} />
+          <Route path="/about" element={<About />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />

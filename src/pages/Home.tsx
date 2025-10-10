@@ -1,4 +1,4 @@
-import { Truck, Camera, FileText, Store, Users, TrendingUp, Star, Check } from 'lucide-react';
+import { Truck, Camera, FileText, Store, Users, TrendingUp, Star, Check, MapPin, Clock, Shield, Zap, BarChart3, Bell } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import ImageCarousel from '../components/ImageCarousel';
 
@@ -22,7 +22,19 @@ export default function Home() {
               xCrackz
             </h1>
           </Link>
-          <div className="space-x-4">
+          <div className="flex items-center space-x-6">
+            <Link
+              to="/about"
+              className="text-white hover:text-teal-400 transition hidden md:block"
+            >
+              Qui sommes-nous
+            </Link>
+            <a
+              href="#invoice-demo"
+              className="text-white hover:text-teal-400 transition hidden md:block"
+            >
+              Facture démo
+            </a>
             <Link
               to="/login"
               className="text-white hover:text-teal-400 transition"
@@ -77,44 +89,100 @@ export default function Home() {
       </section>
 
       <section id="features" className="container mx-auto px-6 py-20">
-        <h3 className="text-3xl md:text-4xl font-bold text-center mb-12">Fonctionnalités principales</h3>
+        <h3 className="text-3xl md:text-4xl font-bold text-center mb-4">Fonctionnalités principales</h3>
+        <p className="text-center text-slate-400 mb-12 max-w-2xl mx-auto">
+          Une solution complète pour gérer tous les aspects de votre activité de convoyage automobile
+        </p>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
           <FeatureCard
             icon={<Truck className="w-6 h-6" />}
             title="Gestion des Missions"
-            description="Créez, assignez et suivez vos missions de convoyage avec vue Kanban, liste et carte géographique."
+            description="Créez, assignez et suivez vos missions de convoyage avec vue Kanban, liste et carte géographique. Assignez des chauffeurs, définissez les priorités et suivez l'avancement en temps réel."
           />
           <FeatureCard
             icon={<Camera className="w-6 h-6" />}
             title="Inspection Véhicule"
-            description="Documentez l'état des véhicules au départ et à l'arrivée avec photos, kilométrage et signatures."
+            description="Documentez l'état des véhicules au départ et à l'arrivée avec photos, kilométrage et signatures électroniques. Rapports d'inspection PDF automatiques."
           />
           <FeatureCard
             icon={<FileText className="w-6 h-6" />}
             title="Facturation Légale"
-            description="Générez des factures et devis conformes aux normes françaises avec export PDF automatique."
+            description="Générez des factures et devis conformes aux normes françaises avec numérotation automatique, TVA et mentions légales. Export PDF professionnel."
+          />
+          <FeatureCard
+            icon={<MapPin className="w-6 h-6" />}
+            title="Suivi GPS en Temps Réel"
+            description="Localisez vos véhicules en direct sur une carte interactive. Historique des trajets, alertes de géolocalisation et estimation d'arrivée."
           />
           <FeatureCard
             icon={<Store className="w-6 h-6" />}
             title="Marketplace"
-            description="Publiez et trouvez des missions sur la plateforme communautaire de convoyage."
+            description="Publiez et trouvez des missions sur la plateforme communautaire. Système de crédits, notation des convoyeurs et messagerie intégrée."
           />
           <FeatureCard
             icon={<Users className="w-6 h-6" />}
             title="Covoiturage"
-            description="Partagez vos trajets de retour avec d'autres convoyeurs pour optimiser vos coûts."
+            description="Partagez vos trajets de retour avec d'autres convoyeurs pour optimiser vos coûts. Système de réservation et paiement intégré."
           />
           <FeatureCard
             icon={<TrendingUp className="w-6 h-6" />}
-            title="Analytics"
-            description="Visualisez vos performances avec des tableaux de bord et statistiques détaillées."
+            title="Analytics & Rapports"
+            description="Tableaux de bord détaillés avec statistiques de performances, revenus, coûts et rentabilité. Exports Excel et PDF."
           />
+          <FeatureCard
+            icon={<Bell className="w-6 h-6" />}
+            title="Notifications Push"
+            description="Alertes en temps réel pour les nouvelles missions, messages, changements de statut et rappels importants sur mobile et desktop."
+          />
+          <FeatureCard
+            icon={<Shield className="w-6 h-6" />}
+            title="Sécurité & Conformité"
+            description="Authentification sécurisée, chiffrement des données, conformité RGPD et sauvegarde automatique de toutes vos informations."
+          />
+        </div>
+      </section>
+
+      <section className="bg-slate-800/30 py-20">
+        <div className="container mx-auto px-6">
+          <h3 className="text-3xl md:text-4xl font-bold text-center mb-12">Comment ça marche ?</h3>
+          <div className="grid md:grid-cols-4 gap-8 max-w-5xl mx-auto">
+            <ProcessStep
+              number="1"
+              title="Créez votre compte"
+              description="Inscription gratuite en 2 minutes"
+            />
+            <ProcessStep
+              number="2"
+              title="Configurez votre profil"
+              description="Ajoutez vos informations et préférences"
+            />
+            <ProcessStep
+              number="3"
+              title="Créez vos missions"
+              description="Définissez vos convoyages et assignez"
+            />
+            <ProcessStep
+              number="4"
+              title="Suivez et facturez"
+              description="Tracking en temps réel et facturation auto"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="invoice-demo" className="container mx-auto px-6 py-20">
+        <h3 className="text-3xl md:text-4xl font-bold text-center mb-4">Facturation professionnelle</h3>
+        <p className="text-center text-slate-400 mb-12 max-w-2xl mx-auto">
+          Générez automatiquement des factures conformes aux normes françaises
+        </p>
+        <div className="max-w-4xl mx-auto">
+          <InvoicePreview />
         </div>
       </section>
 
       <section className="container mx-auto px-6 py-20">
         <h3 className="text-3xl md:text-4xl font-bold text-center mb-12">Ce que disent nos utilisateurs</h3>
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
           <TestimonialCard
             text="xCrackz a transformé notre façon de gérer les convoyages. Tout est centralisé et simple à utiliser."
             author="Jean-Pierre D."
@@ -124,6 +192,11 @@ export default function Home() {
             text="La fonctionnalité de facturation nous fait gagner un temps précieux. Plus de saisie manuelle !"
             author="Marie L."
             role="Comptable"
+          />
+          <TestimonialCard
+            text="Le suivi GPS en temps réel nous permet de rassurer nos clients et d'optimiser nos tournées."
+            author="Thomas R."
+            role="Convoyeur indépendant"
           />
         </div>
       </section>
@@ -191,9 +264,10 @@ export default function Home() {
               <p className="text-slate-400 text-sm mt-1">© 2025 xCrackz. Tous droits réservés.</p>
             </div>
             <div className="flex space-x-6">
+              <Link to="/legal" className="text-slate-400 hover:text-teal-400 transition">Mentions légales</Link>
               <a href="#" className="text-slate-400 hover:text-teal-400 transition">CGU</a>
               <a href="#" className="text-slate-400 hover:text-teal-400 transition">Confidentialité</a>
-              <a href="#" className="text-slate-400 hover:text-teal-400 transition">Contact</a>
+              <Link to="/about" className="text-slate-400 hover:text-teal-400 transition">Qui sommes-nous</Link>
             </div>
           </div>
         </div>
@@ -240,7 +314,7 @@ function PricingCard({ title, price, period, features, popular }: {
     <div className={`bg-white/5 backdrop-blur-xl border ${popular ? 'border-teal-400 border-2 shadow-teal-500/20' : 'border-white/20'} p-8 rounded-2xl text-center relative shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all`}>
       {popular && (
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-teal-400 text-slate-900 px-4 py-1 rounded-full text-sm font-bold">
-          ✨ POPULAIRE
+          POPULAIRE
         </div>
       )}
       <h4 className="text-xl font-bold mb-4">{title}</h4>
@@ -266,6 +340,106 @@ function PricingCard({ title, price, period, features, popular }: {
       >
         {title === 'Entreprise' ? 'Nous contacter' : 'Commencer'}
       </Link>
+    </div>
+  );
+}
+
+function ProcessStep({ number, title, description }: { number: string; title: string; description: string }) {
+  return (
+    <div className="text-center">
+      <div className="w-16 h-16 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-4 shadow-lg shadow-teal-500/30">
+        {number}
+      </div>
+      <h4 className="text-xl font-bold mb-2">{title}</h4>
+      <p className="text-slate-400">{description}</p>
+    </div>
+  );
+}
+
+function InvoicePreview() {
+  return (
+    <div className="bg-white text-slate-900 rounded-2xl p-8 shadow-2xl">
+      <div className="flex justify-between items-start mb-8">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
+              <span className="text-white font-black text-lg">XZ</span>
+            </div>
+            <h3 className="text-2xl font-bold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+              xCrackz
+            </h3>
+          </div>
+          <p className="text-sm text-slate-600">123 Rue du Convoyage</p>
+          <p className="text-sm text-slate-600">75001 Paris, France</p>
+          <p className="text-sm text-slate-600">SIRET: 123 456 789 00010</p>
+        </div>
+        <div className="text-right">
+          <h2 className="text-3xl font-bold text-teal-600 mb-2">FACTURE</h2>
+          <p className="text-sm text-slate-600">N° FA-2025-0042</p>
+          <p className="text-sm text-slate-600">Date: 10/10/2025</p>
+        </div>
+      </div>
+
+      <div className="mb-8 p-4 bg-slate-50 rounded-lg">
+        <h4 className="font-bold mb-2 text-slate-700">Client</h4>
+        <p className="text-slate-600">Entreprise Auto Transport</p>
+        <p className="text-sm text-slate-600">456 Avenue des Véhicules</p>
+        <p className="text-sm text-slate-600">69000 Lyon, France</p>
+      </div>
+
+      <table className="w-full mb-8">
+        <thead>
+          <tr className="border-b-2 border-slate-300">
+            <th className="text-left py-3 text-slate-700">Description</th>
+            <th className="text-right py-3 text-slate-700">Quantité</th>
+            <th className="text-right py-3 text-slate-700">Prix unitaire</th>
+            <th className="text-right py-3 text-slate-700">Total HT</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-slate-200">
+            <td className="py-3 text-slate-600">
+              <p className="font-semibold">Convoyage Paris - Lyon</p>
+              <p className="text-sm">Véhicule: Renault Clio - AB-123-CD</p>
+            </td>
+            <td className="text-right py-3 text-slate-600">1</td>
+            <td className="text-right py-3 text-slate-600">450,00 €</td>
+            <td className="text-right py-3 font-semibold text-slate-700">450,00 €</td>
+          </tr>
+          <tr className="border-b border-slate-200">
+            <td className="py-3 text-slate-600">
+              <p className="font-semibold">Rapport d'inspection détaillé</p>
+              <p className="text-sm">Photos + signature électronique</p>
+            </td>
+            <td className="text-right py-3 text-slate-600">1</td>
+            <td className="text-right py-3 text-slate-600">25,00 €</td>
+            <td className="text-right py-3 font-semibold text-slate-700">25,00 €</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div className="flex justify-end">
+        <div className="w-64">
+          <div className="flex justify-between py-2 border-b border-slate-200">
+            <span className="text-slate-600">Total HT</span>
+            <span className="font-semibold text-slate-700">475,00 €</span>
+          </div>
+          <div className="flex justify-between py-2 border-b border-slate-200">
+            <span className="text-slate-600">TVA (20%)</span>
+            <span className="font-semibold text-slate-700">95,00 €</span>
+          </div>
+          <div className="flex justify-between py-3 border-t-2 border-teal-600">
+            <span className="text-lg font-bold text-slate-800">Total TTC</span>
+            <span className="text-2xl font-bold text-teal-600">570,00 €</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-8 pt-6 border-t border-slate-200">
+        <p className="text-xs text-slate-500">
+          TVA non applicable, art. 293 B du CGI - En cas de retard de paiement, indemnité forfaitaire de 40€ pour frais de recouvrement (Art. L441-6 du Code de commerce)
+        </p>
+      </div>
     </div>
   );
 }

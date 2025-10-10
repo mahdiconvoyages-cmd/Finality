@@ -265,8 +265,7 @@ export default function Home() {
             </div>
             <div className="flex space-x-6">
               <Link to="/legal" className="text-slate-400 hover:text-teal-400 transition">Mentions légales</Link>
-              <a href="#" className="text-slate-400 hover:text-teal-400 transition">CGU</a>
-              <a href="#" className="text-slate-400 hover:text-teal-400 transition">Confidentialité</a>
+              <Link to="/privacy" className="text-slate-400 hover:text-teal-400 transition">Confidentialité</Link>
               <Link to="/about" className="text-slate-400 hover:text-teal-400 transition">Qui sommes-nous</Link>
             </div>
           </div>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { User, Building, Save } from 'lucide-react';
+import { User, Building, Save, Shield, Download, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { gdprService } from '../services/gdprService';
 
 interface Profile {
   first_name: string;
@@ -83,6 +84,43 @@ export default function Settings() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setProfile({ ...profile, [e.target.name]: e.target.value });
+  };
+
+  const handleExportData = async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      await gdprService.exportUserData(user.id);
+      alert('Vos données ont été exportées avec succès');
+    } catch (error) {
+      console.error('Error exporting data:', error);
+      alert('Erreur lors de l\'export des données');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+
+    const confirmed = window.confirm(
+      'Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est irréversible et toutes vos données seront définitivement supprimées après 30 jours.'
+    );
+
+    if (!confirmed) return;
+
+    const reason = window.prompt('Pouvez-vous nous dire pourquoi vous souhaitez supprimer votre compte ? (optionnel)');
+
+    setLoading(true);
+    try {
+      await gdprService.requestAccountDeletion(user.id, reason || undefined);
+      alert('Votre demande de suppression a été enregistrée. Vous recevrez un email de confirmation.');
+    } catch (error) {
+      console.error('Error requesting deletion:', error);
+      alert('Erreur lors de la demande de suppression');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -232,6 +270,70 @@ export default function Settings() {
           {loading ? 'Enregistrement...' : 'Enregistrer les modifications'}
         </button>
       </form>
+
+      <div className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border border-blue-400/30 shadow-xl shadow-blue-500/20 shadow-depth-lg rounded-2xl hover:shadow-depth-xl transition-all duration-300 p-6">
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+          <Shield className="w-5 h-5" />
+          Confidentialité et données (RGPD)
+        </h2>
+
+        <p className="text-slate-600 mb-6">
+          Conformément au RGPD, vous disposez de droits sur vos données personnelles. Vous pouvez consulter notre{' '}
+          <a href="/privacy" className="text-teal-600 hover:underline font-semibold">politique de confidentialité</a> pour plus d'informations.
+        </p>
+
+        <div className="space-y-4">
+          <div className="p-4 bg-slate-50 rounded-lg">
+            <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2">
+              <Download className="w-5 h-5 text-teal-600" />
+              Exporter mes données
+            </h3>
+            <p className="text-sm text-slate-600 mb-3">
+              Téléchargez une copie complète de toutes vos données personnelles au format JSON (droit d'accès et de portabilité).
+            </p>
+            <button
+              onClick={handleExportData}
+              disabled={loading}
+              className="bg-gradient-to-r from-teal-500 to-cyan-500 text-white px-4 py-2 rounded-lg font-semibold hover:shadow-lg transition disabled:opacity-50"
+            >
+              Télécharger mes données
+            </button>
+          </div>
+
+          <div className="p-4 bg-red-50 rounded-lg border border-red-200">
+            <h3 className="font-semibold text-red-800 mb-2 flex items-center gap-2">
+              <Trash2 className="w-5 h-5" />
+              Supprimer mon compte
+            </h3>
+            <p className="text-sm text-red-600 mb-3">
+              Demander la suppression définitive de votre compte et de toutes vos données. Cette action est irréversible.
+              Un délai de 30 jours sera appliqué avant suppression définitive.
+            </p>
+            <button
+              onClick={handleDeleteAccount}
+              disabled={loading}
+              className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition disabled:opacity-50"
+            >
+              Demander la suppression
+            </button>
+          </div>
+
+          <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+            <h3 className="font-semibold text-blue-800 mb-2">Vos droits RGPD</h3>
+            <ul className="text-sm text-blue-700 space-y-1 list-disc pl-5">
+              <li>Droit d'accès à vos données</li>
+              <li>Droit de rectification</li>
+              <li>Droit à l'effacement (droit à l'oubli)</li>
+              <li>Droit à la portabilité</li>
+              <li>Droit d'opposition</li>
+              <li>Droit à la limitation du traitement</li>
+            </ul>
+            <p className="text-sm text-blue-700 mt-3">
+              Pour exercer ces droits, contactez-nous à : <a href="mailto:dpo@xcrackz.fr" className="underline font-semibold">dpo@xcrackz.fr</a>
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

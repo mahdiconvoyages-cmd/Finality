@@ -7,7 +7,9 @@ import Layout from './components/Layout';
 import Home from './pages/Home';
 import Legal from './pages/Legal';
 import About from './pages/About';
+import Privacy from './pages/Privacy';
 import Login from './pages/Login';
+import CookieConsent from './components/CookieConsent';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import Dashboard from './pages/Dashboard';
@@ -37,6 +39,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/legal" element={<Legal />} />
           <Route path="/about" element={<About />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -225,6 +228,7 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <CookieConsent />
       </AuthProvider>
     </Router>
   );

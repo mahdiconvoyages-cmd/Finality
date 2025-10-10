@@ -64,7 +64,7 @@ export default function CompanyProfileForm() {
         company_name: data.company_name || '',
         legal_form: data.legal_form || 'SARL',
         capital_social: data.capital_social || null,
-        siret: data.siret || '',
+        siret: data.company_siret || '',
         rcs_city: data.rcs_city || '',
         tva_number: data.tva_number || '',
         phone: data.phone || '',
@@ -90,10 +90,12 @@ export default function CompanyProfileForm() {
     setSaved(false);
 
     try {
+      const { siret, ...restFormData } = formData;
       const { error } = await supabase
         .from('profiles')
         .update({
-          ...formData,
+          ...restFormData,
+          company_siret: siret,
           updated_at: new Date().toISOString(),
         })
         .eq('id', user.id);

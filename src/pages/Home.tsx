@@ -42,18 +42,20 @@ export default function Home() {
       <section className="relative min-h-screen flex items-center overflow-hidden">
         <div className="absolute inset-0 z-0">
           <ImageCarousel images={carouselImages} interval={3500} />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/75 via-slate-900/70 to-slate-900/75"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/50 via-slate-900/40 to-slate-900/50"></div>
         </div>
 
         <div className="container mx-auto px-6 py-20 relative z-10">
           <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-5xl md:text-7xl font-bold mb-6 leading-tight drop-shadow-2xl">
-              Gérez vos missions de convoyage{' '}
-              <span className="bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent">
+            <h2 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
+              <span className="text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+                Gérez vos missions de convoyage{' '}
+              </span>
+              <span className="bg-gradient-to-r from-teal-400 to-cyan-400 bg-clip-text text-transparent drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
                 en toute simplicité
               </span>
             </h2>
-            <p className="text-xl md:text-2xl text-slate-200 mb-10 drop-shadow-lg">
+            <p className="text-xl md:text-2xl text-white mb-10 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
               xCrackz est la plateforme SaaS complète pour organiser, suivre et facturer vos missions de convoyage automobile.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">

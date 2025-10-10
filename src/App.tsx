@@ -10,6 +10,7 @@ import About from './pages/About';
 import Privacy from './pages/Privacy';
 import Login from './pages/Login';
 import CookieConsent from './components/CookieConsent';
+import ChatAssistant from './components/ChatAssistant';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import Dashboard from './pages/Dashboard';
@@ -253,6 +254,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <CookieConsent />
+        <ChatAssistant />
       </AuthProvider>
     </Router>
   );

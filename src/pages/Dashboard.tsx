@@ -4,6 +4,7 @@ import { Truck, Users, FileText, TrendingUp, Calendar, AlertCircle, CheckCircle,
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { getCurrentWeather, WeatherData } from '../services/weather';
+import AIInsights from '../components/AIInsights';
 
 interface DashboardStats {
   totalMissions: number;
@@ -580,6 +581,11 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* AI Insights Section */}
+      <div className="mt-8">
+        <AIInsights />
       </div>
     </div>
   );

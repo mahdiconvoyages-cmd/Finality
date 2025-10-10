@@ -30,6 +30,8 @@ export default function Contacts() {
   const [showModal, setShowModal] = useState(false);
 
   const [searchPhone, setSearchPhone] = useState('');
+  const [searchEmail, setSearchEmail] = useState('');
+  const [searchMethod, setSearchMethod] = useState<'phone' | 'email'>('phone');
   const [searchingUser, setSearchingUser] = useState(false);
   const [userFound, setUserFound] = useState<any>(null);
   const [calendarAccess, setCalendarAccess] = useState<CalendarAccess | null>(null);
@@ -60,20 +62,31 @@ export default function Contacts() {
     }
   };
 
-  const handleSearchByPhone = async () => {
-    if (!searchPhone.trim()) return;
+  const handleSearchUser = async () => {
+    const searchValue = searchMethod === 'phone' ? searchPhone.trim() : searchEmail.trim();
+    if (!searchValue) return;
 
     setSearchingUser(true);
     try {
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('phone', searchPhone.trim())
-        .maybeSingle();
+      let query = supabase.from('profiles').select('*');
+
+      if (searchMethod === 'phone') {
+        query = query.eq('phone', searchValue);
+      } else {
+        query = query.eq('email', searchValue.toLowerCase());
+      }
+
+      const { data: profile, error } = await query.maybeSingle();
 
       if (error) throw error;
 
       if (profile) {
+        if (profile.id === user?.id) {
+          alert('Vous ne pouvez pas vous ajouter vous-même en tant que contact');
+          setSearchingUser(false);
+          return;
+        }
+
         const { data: existingContact } = await supabase
           .from('contacts')
           .select('id')
@@ -89,7 +102,8 @@ export default function Contacts() {
 
         setUserFound(profile);
       } else {
-        alert('Aucun utilisateur trouvé avec ce numéro de téléphone');
+        const searchType = searchMethod === 'phone' ? 'numéro de téléphone' : 'adresse email';
+        alert(`Aucun utilisateur trouvé avec ${searchType === 'numéro de téléphone' ? 'ce' : 'cette'} ${searchType}`);
         setUserFound(null);
       }
     } catch (error) {
@@ -159,6 +173,8 @@ export default function Contacts() {
 
   const resetModal = () => {
     setSearchPhone('');
+    setSearchEmail('');
+    setSearchMethod('phone');
     setUserFound(null);
   };
 
@@ -232,7 +248,7 @@ export default function Contacts() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 bg-clip-text text-transparent drop-shadow-sm animate-gradient text-shadow mb-2">Contacts</h1>
-          <p className="text-slate-600 text-lg">Ajoutez vos contacts par numéro de téléphone</p>
+          <p className="text-slate-600 text-lg">Ajoutez vos contacts par email ou numéro de téléphone</p>
         </div>
         <button
           onClick={() => {
@@ -400,27 +416,69 @@ export default function Contacts() {
 
             {!userFound ? (
               <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Numéro de téléphone
-                  </label>
-                  <input
-                    type="tel"
-                    value={searchPhone}
-                    onChange={(e) => setSearchPhone(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSearchByPhone()}
-                    placeholder="+33 6 12 34 56 78"
-                    className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                  <p className="text-xs text-slate-500 mt-1">
-                    Le numéro doit correspondre à un utilisateur inscrit
-                  </p>
+                <div className="flex gap-2 mb-4">
+                  <button
+                    onClick={() => setSearchMethod('phone')}
+                    className={`flex-1 py-2 px-4 rounded-lg font-semibold transition ${
+                      searchMethod === 'phone'
+                        ? 'bg-teal-500 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Par téléphone
+                  </button>
+                  <button
+                    onClick={() => setSearchMethod('email')}
+                    className={`flex-1 py-2 px-4 rounded-lg font-semibold transition ${
+                      searchMethod === 'email'
+                        ? 'bg-teal-500 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    Par email
+                  </button>
                 </div>
+
+                {searchMethod === 'phone' ? (
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Numéro de téléphone
+                    </label>
+                    <input
+                      type="tel"
+                      value={searchPhone}
+                      onChange={(e) => setSearchPhone(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSearchUser()}
+                      placeholder="+33 6 12 34 56 78"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      Le numéro doit correspondre exactement à celui de l'utilisateur inscrit
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Adresse email
+                    </label>
+                    <input
+                      type="email"
+                      value={searchEmail}
+                      onChange={(e) => setSearchEmail(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSearchUser()}
+                      placeholder="exemple@email.com"
+                      className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      L'email doit correspondre exactement à celui de l'utilisateur inscrit
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex gap-4 pt-4">
                   <button
-                    onClick={handleSearchByPhone}
-                    disabled={searchingUser || !searchPhone.trim()}
+                    onClick={handleSearchUser}
+                    disabled={searchingUser || (searchMethod === 'phone' ? !searchPhone.trim() : !searchEmail.trim())}
                     className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-glow-teal font-semibold py-3 rounded-lg hover:shadow-lg transition disabled:opacity-50"
                   >
                     {searchingUser ? 'Recherche...' : 'Rechercher'}

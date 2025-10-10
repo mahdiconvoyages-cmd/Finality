@@ -159,7 +159,7 @@ export default function Shop() {
   const getPackageFeatures = (pkg: CreditPackage) => {
     const features = [
       { icon: Coins, text: `${pkg.credits} crédits/mois` },
-      { icon: Package, text: `${pkg.credits} missions max` },
+      { icon: Package, text: `${pkg.credits} missions max/mois` },
       { icon: Shield, text: 'Facturation & Devis illimités' },
       { icon: TrendingUp, text: 'Scan de documents illimité' },
     ];
@@ -169,16 +169,15 @@ export default function Shop() {
     }
 
     if (pkg.free_tracking) {
-      features.push({ icon: Star, text: 'Tracking GPS GRATUIT' });
+      features.push({ icon: Star, text: 'Tracking GPS illimité GRATUIT' });
     }
 
     if (pkg.name.includes('Business') || pkg.name.includes('Enterprise')) {
-      features.push({ icon: Headphones, text: 'API incluse' });
+      features.push({ icon: Headphones, text: 'Accès API' });
     }
 
     if (pkg.name.includes('Enterprise')) {
-      features.push({ icon: Crown, text: 'Formation équipe' });
-      features.push({ icon: Award, text: 'Account manager' });
+      features.push({ icon: Award, text: 'Support dédié prioritaire' });
     }
 
     return features;

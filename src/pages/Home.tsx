@@ -213,8 +213,9 @@ export default function Home() {
             period="/mois"
             features={[
               '10 crédits/mois',
-              '10 missions max',
-              '1 utilisateur',
+              '10 missions max/mois',
+              'Facturation illimitée',
+              'Scan illimité',
               'Support email'
             ]}
           />
@@ -224,9 +225,9 @@ export default function Home() {
             period="/mois"
             features={[
               '25 crédits/mois',
-              '25 missions max',
-              '2 utilisateurs',
-              'Covoiturage',
+              '25 missions max/mois',
+              'Covoiturage inclus',
+              'Facturation illimitée',
               'Support prioritaire'
             ]}
           />
@@ -237,10 +238,10 @@ export default function Home() {
             popular
             features={[
               '100 crédits/mois',
-              '100 missions max',
-              '5 utilisateurs',
+              '100 missions max/mois',
               'Tracking GPS GRATUIT',
-              'Covoiturage',
+              'Covoiturage inclus',
+              'Facturation illimitée',
               'Support 24/7'
             ]}
           />
@@ -250,10 +251,10 @@ export default function Home() {
             period="/mois"
             features={[
               '500 crédits/mois',
-              '500 missions max',
-              '10 utilisateurs',
+              '500 missions max/mois',
               'Tracking GPS GRATUIT',
-              'API incluse',
+              'Covoiturage illimité',
+              'Accès API',
               'Support dédié 24/7'
             ]}
           />
@@ -263,12 +264,11 @@ export default function Home() {
             period="/mois"
             features={[
               '1500 crédits/mois',
-              '1500 missions max',
-              'Utilisateurs illimités',
+              '1500 missions max/mois',
               'Tracking GPS GRATUIT',
-              'API personnalisée',
-              'Formation équipe',
-              'Account manager'
+              'Covoiturage illimité',
+              'Accès API',
+              'Support prioritaire dédié'
             ]}
           />
         </div>

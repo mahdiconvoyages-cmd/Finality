@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShoppingCart, Zap, Star, Crown, Check, CreditCard, Coins, Sparkles, Users, Package, TrendingUp, Shield, Headphones, Info, Rocket, Award, Calendar } from 'lucide-react';
+import { ShoppingCart, Zap, Star, Crown, Check, CreditCard, Coins, Sparkles, Users, Package, TrendingUp, Shield, Info, Rocket, Award, Calendar } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubscription } from '../hooks/useSubscription';

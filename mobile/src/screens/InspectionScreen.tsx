@@ -24,6 +24,7 @@ import {
   type InspectionPhoto,
 } from '../services/inspectionService';
 import { startGPSTracking, stopGPSTracking } from '../services/gpsTrackingService';
+import { useInspectionPersistence } from '../hooks/useInspectionPersistence';
 
 const { width, height } = Dimensions.get('window');
 
@@ -98,12 +99,67 @@ export default function InspectionScreen({ route, navigation }: Props) {
     },
   ]);
 
+  const inspectionState = {
+    currentStep,
+    fuelLevel,
+    mileage,
+    condition,
+    notes,
+  };
+
+  const { saveState, loadState, clearState } = useInspectionPersistence(
+    missionId,
+    inspectionType,
+    inspectionState
+  );
+
   useEffect(() => {
     initInspection();
   }, []);
 
   const initInspection = async () => {
     setLoading(true);
+    try {
+      const savedState = await loadState();
+      if (savedState) {
+        Alert.alert(
+          'Inspection en cours',
+          'Une inspection en cours a été trouvée. Voulez-vous la reprendre ?',
+          [
+            {
+              text: 'Non, recommencer',
+              style: 'destructive',
+              onPress: async () => {
+                await clearState();
+                await startNewInspection();
+              },
+            },
+            {
+              text: 'Oui, reprendre',
+              onPress: async () => {
+                setCurrentStep(savedState.currentStep || 0);
+                setFuelLevel(savedState.fuelLevel || 50);
+                setMileage(savedState.mileage || '');
+                setCondition(savedState.condition || 'good');
+                setNotes(savedState.notes || '');
+                await startNewInspection();
+              },
+            },
+          ]
+        );
+      } else {
+        await startNewInspection();
+      }
+    } catch (error) {
+      console.error('Init error:', error);
+      Alert.alert('Erreur', "Erreur lors de l'initialisation");
+      navigation.goBack();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startNewInspection = async () => {
     try {
       const location = await Location.getCurrentPositionAsync({});
       const address = await Location.reverseGeocodeAsync({
@@ -126,11 +182,8 @@ export default function InspectionScreen({ route, navigation }: Props) {
         navigation.goBack();
       }
     } catch (error) {
-      console.error('Init error:', error);
-      Alert.alert('Erreur', "Erreur lors de l'initialisation");
-      navigation.goBack();
-    } finally {
-      setLoading(false);
+      console.error('Start new inspection error:', error);
+      throw error;
     }
   };
 
@@ -235,6 +288,8 @@ export default function InspectionScreen({ route, navigation }: Props) {
               } else if (inspectionType === 'arrival') {
                 await stopGPSTracking(missionId);
               }
+
+              await clearState();
 
               Alert.alert('Succès', 'Inspection terminée', [
                 {

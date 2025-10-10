@@ -254,7 +254,6 @@ export default function Home() {
               '500 missions max/mois',
               'Tracking GPS GRATUIT',
               'Covoiturage illimité',
-              'Accès API',
               'Support dédié 24/7'
             ]}
           />
@@ -267,7 +266,6 @@ export default function Home() {
               '1500 missions max/mois',
               'Tracking GPS GRATUIT',
               'Covoiturage illimité',
-              'Accès API',
               'Support prioritaire dédié'
             ]}
           />

@@ -172,10 +172,6 @@ export default function Shop() {
       features.push({ icon: Star, text: 'Tracking GPS illimité GRATUIT' });
     }
 
-    if (pkg.name.includes('Business') || pkg.name.includes('Enterprise')) {
-      features.push({ icon: Headphones, text: 'Accès API' });
-    }
-
     if (pkg.name.includes('Enterprise')) {
       features.push({ icon: Award, text: 'Support dédié prioritaire' });
     }

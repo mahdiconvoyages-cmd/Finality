@@ -30,14 +30,88 @@ export default function WeatherTimeCard() {
     setLoading(true);
 
     try {
+      let latitude = 48.8566;
+      let longitude = 2.3522;
+      let cityName = 'Paris';
+
+      if (useGeo && navigator.geolocation) {
+        try {
+          const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: false,
+              timeout: 5000,
+              maximumAge: 300000
+            });
+          });
+
+          latitude = position.coords.latitude;
+          longitude = position.coords.longitude;
+          setUsingGeolocation(true);
+        } catch (geoError) {
+          console.log('Géolocalisation refusée, utilisation de Paris');
+          setUsingGeolocation(false);
+        }
+      } else {
+        setUsingGeolocation(false);
+      }
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&timezone=auto`;
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=fr&format=json`;
+
+      const [weatherResponse, geoResponse] = await Promise.all([
+        fetch(url),
+        usingGeolocation ? fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=fr`) : Promise.resolve(null)
+      ]);
+
+      if (!weatherResponse.ok) {
+        throw new Error('Weather API error');
+      }
+
+      const weatherData = await weatherResponse.json();
+
+      if (usingGeolocation && geoResponse && geoResponse.ok) {
+        const geoData = await geoResponse.json();
+        cityName = geoData.address?.city || geoData.address?.town || geoData.address?.village || 'Votre position';
+      }
+
+      const weatherCodes: { [key: number]: { description: string; icon: string } } = {
+        0: { description: 'Ciel dégagé', icon: '☀️' },
+        1: { description: 'Principalement dégagé', icon: '🌤️' },
+        2: { description: 'Partiellement nuageux', icon: '⛅' },
+        3: { description: 'Couvert', icon: '☁️' },
+        45: { description: 'Brouillard', icon: '🌫️' },
+        48: { description: 'Brouillard givrant', icon: '🌫️' },
+        51: { description: 'Bruine légère', icon: '🌦️' },
+        53: { description: 'Bruine modérée', icon: '🌦️' },
+        55: { description: 'Bruine dense', icon: '🌧️' },
+        61: { description: 'Pluie légère', icon: '🌧️' },
+        63: { description: 'Pluie modérée', icon: '🌧️' },
+        65: { description: 'Pluie forte', icon: '🌧️' },
+        71: { description: 'Neige légère', icon: '🌨️' },
+        73: { description: 'Neige modérée', icon: '🌨️' },
+        75: { description: 'Neige forte', icon: '🌨️' },
+        77: { description: 'Grains de neige', icon: '🌨️' },
+        80: { description: 'Averses légères', icon: '🌦️' },
+        81: { description: 'Averses modérées', icon: '🌧️' },
+        82: { description: 'Averses violentes', icon: '⛈️' },
+        85: { description: 'Averses de neige légères', icon: '🌨️' },
+        86: { description: 'Averses de neige fortes', icon: '🌨️' },
+        95: { description: 'Orage', icon: '⛈️' },
+        96: { description: 'Orage avec grêle légère', icon: '⛈️' },
+        99: { description: 'Orage avec grêle forte', icon: '⛈️' },
+      };
+
+      const weatherCode = weatherData.current_weather.weathercode;
+      const weatherInfo = weatherCodes[weatherCode] || { description: 'Météo inconnue', icon: '🌤️' };
+
       setWeather({
-        temp: 20,
-        description: 'Ensoleillé',
-        icon: '☀️',
-        city: 'Paris',
+        temp: Math.round(weatherData.current_weather.temperature),
+        description: weatherInfo.description,
+        icon: weatherInfo.icon,
+        city: cityName,
       });
-      setUsingGeolocation(false);
     } catch (error) {
+      console.error('Error loading weather:', error);
       setWeather({
         temp: 20,
         description: 'Météo non disponible',

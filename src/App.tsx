@@ -1,5 +1,5 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import Layout from './components/Layout';
@@ -36,20 +36,20 @@ import TeamMissions from './pages/TeamMissions';
 import InspectionDeparture from './pages/InspectionDeparture';
 import InspectionArrival from './pages/InspectionArrival';
 
-function App() {
+function AppContent() {
+  const { user } = useAuth();
+
   return (
-    <ErrorBoundary>
-      <Router>
-        <AuthProvider>
-          <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/legal" element={<Legal />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/tracking/public/:token" element={<PublicTracking />} />
+    <>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/legal" element={<Legal />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/tracking/public/:token" element={<PublicTracking />} />
 
           <Route
             path="/dashboard"
@@ -254,11 +254,21 @@ function App() {
             }
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-          <CookieConsent />
-          <ChatAssistant />
-          <ToastContainer />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <CookieConsent />
+      {user && <ChatAssistant />}
+      <ToastContainer />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <ErrorBoundary>
+      <Router>
+        <AuthProvider>
+          <AppContent />
         </AuthProvider>
       </Router>
     </ErrorBoundary>

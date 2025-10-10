@@ -19,6 +19,7 @@ interface ProfileData {
   is_verified: boolean;
   is_admin: boolean;
   created_at: string;
+  avatar_url: string | null;
 }
 
 interface UserStats {
@@ -49,7 +50,9 @@ export default function Profile() {
     is_verified: false,
     is_admin: false,
     created_at: '',
+    avatar_url: null,
   });
+  const [uploading, setUploading] = useState(false);
   const [stats, setStats] = useState<UserStats>({
     total_missions: 0,
     completed_missions: 0,
@@ -89,6 +92,7 @@ export default function Profile() {
           is_verified: data.is_verified || false,
           is_admin: data.is_admin || false,
           created_at: data.created_at || '',
+          avatar_url: data.avatar_url || null,
         });
       }
     } catch (err) {
@@ -168,6 +172,58 @@ export default function Profile() {
     });
   };
 
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user || !event.target.files || event.target.files.length === 0) return;
+
+    const file = event.target.files[0];
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+    const filePath = `${user.id}/${fileName}`;
+
+    setUploading(true);
+    setError('');
+
+    try {
+      // Supprimer l'ancien avatar s'il existe
+      if (profile.avatar_url) {
+        const oldPath = profile.avatar_url.split('/').slice(-2).join('/');
+        await supabase.storage.from('avatars').remove([oldPath]);
+      }
+
+      // Upload le nouveau fichier
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Obtenir l'URL publique
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(filePath);
+
+      // Mettre à jour le profil
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ avatar_url: publicUrl })
+        .eq('id', user.id);
+
+      if (updateError) throw updateError;
+
+      setProfile({ ...profile, avatar_url: publicUrl });
+      setSuccess('Photo de profil mise à jour avec succès');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err: any) {
+      console.error('Error uploading avatar:', err);
+      setError(err.message || 'Erreur lors de l\'upload de la photo');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const fullName = profile.first_name && profile.last_name
     ? `${profile.first_name} ${profile.last_name}`
     : profile.email;
@@ -190,12 +246,31 @@ export default function Profile() {
           <div className="bg-gradient-to-br from-teal-500 to-cyan-500 rounded-2xl p-6 shadow-xl text-white animate-in slide-in-from-left duration-700">
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-4">
-                <div className="w-32 h-32 bg-white/20 backdrop-blur-xl rounded-full flex items-center justify-center text-4xl font-bold shadow-2xl border-4 border-white/30">
-                  {initials}
+                <div className="w-32 h-32 bg-white/20 backdrop-blur-xl rounded-full flex items-center justify-center text-4xl font-bold shadow-2xl border-4 border-white/30 overflow-hidden">
+                  {profile.avatar_url ? (
+                    <img
+                      src={profile.avatar_url}
+                      alt="Avatar"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>{initials}</span>
+                  )}
                 </div>
-                <button className="absolute bottom-0 right-0 w-10 h-10 bg-white rounded-full flex items-center justify-center text-teal-600 hover:bg-teal-50 transition shadow-xl hover:scale-110">
+                <input
+                  type="file"
+                  id="avatar-upload"
+                  className="hidden"
+                  accept="image/jpeg,image/png,image/jpg,image/webp"
+                  onChange={handleAvatarUpload}
+                  disabled={uploading}
+                />
+                <label
+                  htmlFor="avatar-upload"
+                  className={`absolute bottom-0 right-0 w-10 h-10 bg-white rounded-full flex items-center justify-center text-teal-600 hover:bg-teal-50 transition shadow-xl hover:scale-110 cursor-pointer ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
                   <Camera className="w-5 h-5" />
-                </button>
+                </label>
               </div>
               <h3 className="text-2xl font-bold mb-1">{fullName}</h3>
               <p className="text-white/80 flex items-center gap-2 text-sm mb-4">

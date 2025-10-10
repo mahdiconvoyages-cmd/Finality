@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift, AlertTriangle } from 'lucide-react';
+import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
@@ -55,7 +55,8 @@ export default function Admin() {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'users'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tracking'>('overview');
+  const [trackingMissions, setTrackingMissions] = useState<any[]>([]);
 
   const [showGrantModal, setShowGrantModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserWithCredits | null>(null);
@@ -83,11 +84,36 @@ export default function Admin() {
         loadStatistics(),
         loadAllUsers(),
         loadRecentTransactions(),
+        loadTrackingMissions(),
       ]);
     } catch (error) {
       console.error('Error loading admin data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadTrackingMissions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('missions')
+        .select(`
+          id,
+          title,
+          status,
+          departure_address,
+          arrival_address,
+          scheduled_date,
+          profiles!missions_user_id_fkey(email, full_name),
+          contacts!missions_driver_id_fkey(first_name, last_name)
+        `)
+        .in('status', ['pending', 'in_progress'])
+        .order('scheduled_date', { ascending: true });
+
+      if (error) throw error;
+      setTrackingMissions(data || []);
+    } catch (error) {
+      console.error('Error loading tracking missions:', error);
     }
   };
 
@@ -376,6 +402,17 @@ export default function Admin() {
         >
           Gestion des utilisateurs ({allUsers.length})
         </button>
+        <button
+          onClick={() => setActiveTab('tracking')}
+          className={`px-6 py-3 font-semibold transition-all flex items-center gap-2 ${
+            activeTab === 'tracking'
+              ? 'border-b-2 border-teal-500 text-teal-600'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <MapPin className="w-5 h-5" />
+          Suivi GPS ({trackingMissions.length})
+        </button>
       </div>
 
       {activeTab === 'overview' ? (
@@ -499,7 +536,7 @@ export default function Admin() {
             </div>
           </div>
         </>
-      ) : (
+      ) : activeTab === 'users' ? (
         <div className="space-y-6">
           <div className="bg-white border border-slate-200 rounded-xl p-6">
             <div className="flex items-center gap-4 mb-6">
@@ -651,7 +688,103 @@ export default function Admin() {
             </div>
           </div>
         </div>
-      )}
+      ) : activeTab === 'tracking' ? (
+        <div className="space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-6">
+            <h2 className="text-xl font-bold mb-6 flex items-center gap-3 text-slate-900">
+              <MapPin className="w-6 h-6 text-teal-600" />
+              Missions en cours avec tracking GPS
+            </h2>
+
+            {trackingMissions.length === 0 ? (
+              <div className="text-center py-12">
+                <Navigation className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+                <p className="text-slate-500 text-lg font-semibold">Aucune mission active</p>
+                <p className="text-slate-400 text-sm">Les missions en cours apparaîtront ici</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {trackingMissions.map((mission) => (
+                  <div
+                    key={mission.id}
+                    className="bg-slate-50 border border-slate-200 rounded-xl p-6 hover:shadow-md transition-all"
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex-1">
+                        <h3 className="text-lg font-bold text-slate-900 mb-2">{mission.title}</h3>
+                        <div className="space-y-2">
+                          <div className="flex items-start gap-2 text-sm">
+                            <MapPin className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
+                            <div>
+                              <p className="font-semibold text-slate-700">Départ</p>
+                              <p className="text-slate-600">{mission.departure_address}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-2 text-sm">
+                            <MapPin className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                            <div>
+                              <p className="font-semibold text-slate-700">Arrivée</p>
+                              <p className="text-slate-600">{mission.arrival_address}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`inline-block px-3 py-1 text-xs font-bold rounded-full ${
+                            mission.status === 'in_progress'
+                              ? 'bg-green-100 text-green-700'
+                              : mission.status === 'pending'
+                              ? 'bg-amber-100 text-amber-700'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {mission.status === 'in_progress' ? 'En cours' : mission.status === 'pending' ? 'En attente' : mission.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+                      <div className="flex items-center gap-6 text-sm">
+                        <div>
+                          <p className="text-slate-500 text-xs">Client</p>
+                          <p className="font-semibold text-slate-900">
+                            {mission.profiles?.full_name || mission.profiles?.email || 'N/A'}
+                          </p>
+                        </div>
+                        {mission.contacts && (
+                          <div>
+                            <p className="text-slate-500 text-xs">Chauffeur</p>
+                            <p className="font-semibold text-slate-900">
+                              {mission.contacts.first_name} {mission.contacts.last_name}
+                            </p>
+                          </div>
+                        )}
+                        {mission.scheduled_date && (
+                          <div>
+                            <p className="text-slate-500 text-xs">Date prévue</p>
+                            <p className="font-semibold text-slate-900">
+                              {new Date(mission.scheduled_date).toLocaleDateString('fr-FR')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      <Link
+                        to={`/tracking/${mission.id}`}
+                        className="flex items-center gap-2 bg-gradient-to-r from-teal-500 to-blue-500 text-white px-6 py-2 rounded-lg font-semibold hover:shadow-lg transition-all hover:-translate-y-0.5"
+                      >
+                        <Navigation className="w-4 h-4" />
+                        Voir tracking
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {showGrantModal && selectedUser && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">

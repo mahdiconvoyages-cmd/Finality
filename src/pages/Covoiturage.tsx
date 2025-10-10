@@ -283,24 +283,27 @@ export default function Covoiturage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="relative rounded-3xl overflow-hidden mb-8">
+    <div className="relative min-h-screen">
+      <div className="fixed inset-0 z-0">
         <img
           src={blablacarImg}
           alt="Covoiturage"
-          className="w-full h-56 object-cover object-center"
+          className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600/40 to-cyan-600/40 flex items-center justify-center">
-          <div className="text-center text-white px-6">
+        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm"></div>
+      </div>
+
+      <div className="relative z-10 space-y-6">
+        <div className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white py-12 px-6 rounded-3xl shadow-xl">
+          <div className="text-center">
             <h1 className="text-5xl font-bold mb-4 drop-shadow-lg">
               Covoiturage
             </h1>
             <p className="text-xl drop-shadow-md">Partagez vos trajets et économisez !</p>
           </div>
         </div>
-      </div>
 
-      <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
             Trouvez votre trajet
@@ -510,6 +513,7 @@ export default function Covoiturage() {
           onBook={bookTrip}
         />
       )}
+      </div>
     </div>
   );
 }

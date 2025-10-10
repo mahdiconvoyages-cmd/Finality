@@ -3,6 +3,7 @@ import { Plus, Search, MapPin, Calendar, Users, Clock, Euro, Star, MessageCircle
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { Link } from 'react-router-dom';
+import blablacarImg from '../assets/blablacar.png';
 
 interface Trip {
   id: string;
@@ -283,12 +284,28 @@ export default function Covoiturage() {
 
   return (
     <div className="space-y-6">
+      <div className="relative rounded-3xl overflow-hidden mb-8">
+        <img
+          src={blablacarImg}
+          alt="Covoiturage"
+          className="w-full h-64 object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-900/80 to-cyan-900/80 flex items-center justify-center">
+          <div className="text-center text-white px-6">
+            <h1 className="text-5xl font-bold mb-4 drop-shadow-lg">
+              Covoiturage
+            </h1>
+            <p className="text-xl drop-shadow-md">Partagez vos trajets et économisez !</p>
+          </div>
+        </div>
+      </div>
+
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-            Covoiturage
-          </h1>
-          <p className="text-slate-600 mt-2">Partagez vos trajets et économisez !</p>
+          <h2 className="text-3xl font-bold text-slate-900">
+            Trouvez votre trajet
+          </h2>
+          <p className="text-slate-600 mt-2">Des milliers de trajets disponibles</p>
         </div>
         <button
           onClick={() => setShowCreateModal(true)}

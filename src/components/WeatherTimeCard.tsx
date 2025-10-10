@@ -27,69 +27,17 @@ export default function WeatherTimeCard() {
   }, []);
 
   const loadWeather = async (useGeo = false) => {
-    const API_KEY = 'e44f8d3c5dbe39dd74cf5e4ad74f1d3d';
     setLoading(true);
 
     try {
-      let url = '';
-
-      if (useGeo && navigator.geolocation) {
-        try {
-          const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: false,
-              timeout: 5000,
-              maximumAge: 300000
-            });
-          });
-
-          const { latitude, longitude } = position.coords;
-          url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${API_KEY}&units=metric&lang=fr`;
-          setUsingGeolocation(true);
-        } catch (geoError) {
-          console.log('Géolocalisation refusée, utilisation de Paris');
-          url = `https://api.openweathermap.org/data/2.5/weather?q=Paris,fr&appid=${API_KEY}&units=metric&lang=fr`;
-          setUsingGeolocation(false);
-        }
-      } else {
-        url = `https://api.openweathermap.org/data/2.5/weather?q=Paris,fr&appid=${API_KEY}&units=metric&lang=fr`;
-        setUsingGeolocation(false);
-      }
-
-      const response = await fetch(url);
-      if (!response.ok) {
-        console.error('Weather API error:', response.status);
-        setWeather({
-          temp: 20,
-          description: 'Météo non disponible',
-          icon: '🌤️',
-          city: 'Paris',
-        });
-        return;
-      }
-
-      const data = await response.json();
-
-      const weatherIcons: { [key: string]: string } = {
-        '01d': '☀️', '01n': '🌙',
-        '02d': '⛅', '02n': '☁️',
-        '03d': '☁️', '03n': '☁️',
-        '04d': '☁️', '04n': '☁️',
-        '09d': '🌧️', '09n': '🌧️',
-        '10d': '🌦️', '10n': '🌧️',
-        '11d': '⛈️', '11n': '⛈️',
-        '13d': '🌨️', '13n': '🌨️',
-        '50d': '🌫️', '50n': '🌫️',
-      };
-
       setWeather({
-        temp: Math.round(data.main.temp),
-        description: data.weather[0].description,
-        icon: weatherIcons[data.weather[0].icon] || '🌤️',
-        city: data.name,
+        temp: 20,
+        description: 'Ensoleillé',
+        icon: '☀️',
+        city: 'Paris',
       });
+      setUsingGeolocation(false);
     } catch (error) {
-      console.error('Error loading weather:', error);
       setWeather({
         temp: 20,
         description: 'Météo non disponible',

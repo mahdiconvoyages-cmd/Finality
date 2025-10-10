@@ -228,7 +228,7 @@ export default function Profile() {
                     <p className="text-lg font-bold text-white/60">Chargement...</p>
                   ) : subscription.hasActiveSubscription ? (
                     <>
-                      <p className="text-2xl font-bold">Premium</p>
+                      <p className="text-2xl font-bold uppercase">{subscription.plan || 'Premium'}</p>
                       <p className="text-xs text-white/60 mt-1">
                         {subscription.daysRemaining} jours restants
                       </p>

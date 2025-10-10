@@ -66,7 +66,7 @@ export default function Admin() {
   const [selectedUser, setSelectedUser] = useState<UserWithCredits | null>(null);
   const [grantType, setGrantType] = useState<'credits' | 'subscription'>('credits');
   const [grantAmount, setGrantAmount] = useState('');
-  const [grantPlan, setGrantPlan] = useState('premium');
+  const [grantPlan, setGrantPlan] = useState('pro');
   const [grantDuration, setGrantDuration] = useState('30');
 
   useEffect(() => {
@@ -354,7 +354,10 @@ export default function Admin() {
   };
 
   const handleGrantSubscription = async () => {
-    if (!selectedUser || !grantPlan || !grantDuration) return;
+    if (!selectedUser || !grantPlan || !grantDuration) {
+      alert('Veuillez remplir tous les champs');
+      return;
+    }
 
     const days = parseInt(grantDuration);
     if (isNaN(days) || days <= 0) {
@@ -362,54 +365,112 @@ export default function Admin() {
       return;
     }
 
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() + days);
+    try {
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + days);
 
-    const { data: existingSub } = await supabase
-      .from('subscriptions')
-      .select('*')
-      .eq('user_id', selectedUser.id)
-      .single();
-
-    if (existingSub) {
-      const { error } = await supabase
-        .from('subscriptions')
-        .update({
-          plan: grantPlan,
-          status: 'active',
-          current_period_end: endDate.toISOString(),
-        })
-        .eq('user_id', selectedUser.id);
-
-      if (error) {
-        console.error('Error updating subscription:', error);
-        alert('Erreur lors de la mise à jour de l\'abonnement');
+      // Récupérer l'admin actuel pour logged_by
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) {
+        alert('Session expirée. Veuillez vous reconnecter.');
         return;
       }
-    } else {
-      const { error } = await supabase
-        .from('subscriptions')
-        .insert([{
-          user_id: selectedUser.id,
-          plan: grantPlan,
-          status: 'active',
-          current_period_start: new Date().toISOString(),
-          current_period_end: endDate.toISOString(),
-        }]);
 
-      if (error) {
-        console.error('Error creating subscription:', error);
-        alert('Erreur lors de la création de l\'abonnement');
+      // Vérifier s'il existe déjà un abonnement
+      const { data: existingSub, error: fetchError } = await supabase
+        .from('subscriptions')
+        .select('*')
+        .eq('user_id', selectedUser.id)
+        .maybeSingle();
+
+      if (fetchError) {
+        console.error('Error fetching subscription:', fetchError);
+        alert(`Erreur de récupération: ${fetchError.message}`);
         return;
       }
+
+      if (existingSub) {
+        // Mise à jour
+        const { error } = await supabase
+          .from('subscriptions')
+          .update({
+            plan: grantPlan,
+            status: 'active',
+            current_period_end: endDate.toISOString(),
+            payment_method: 'manual',
+            assigned_by: currentUser.id,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', selectedUser.id);
+
+        if (error) {
+          console.error('Error updating subscription:', error);
+          alert(`Erreur mise à jour: ${error.message}\n\nDétails: ${JSON.stringify(error)}`);
+          return;
+        }
+
+        // Ajouter à l'historique
+        await supabase
+          .from('subscription_history')
+          .insert({
+            user_id: selectedUser.id,
+            subscription_id: existingSub.id,
+            action: 'upgraded',
+            old_plan: existingSub.plan,
+            new_plan: grantPlan,
+            old_status: existingSub.status,
+            new_status: 'active',
+            changed_by: currentUser.id,
+            reason: `Mise à jour manuelle par admin - Durée: ${days} jours`
+          });
+      } else {
+        // Création
+        const { data: newSub, error } = await supabase
+          .from('subscriptions')
+          .insert({
+            user_id: selectedUser.id,
+            plan: grantPlan,
+            status: 'active',
+            current_period_start: new Date().toISOString(),
+            current_period_end: endDate.toISOString(),
+            payment_method: 'manual',
+            assigned_by: currentUser.id
+          })
+          .select()
+          .single();
+
+        if (error) {
+          console.error('Error creating subscription:', error);
+          alert(`Erreur création: ${error.message}\n\nDétails: ${JSON.stringify(error)}\n\nAssurez-vous que la migration a été appliquée.`);
+          return;
+        }
+
+        // Ajouter à l'historique
+        if (newSub) {
+          await supabase
+            .from('subscription_history')
+            .insert({
+              user_id: selectedUser.id,
+              subscription_id: newSub.id,
+              action: 'created',
+              new_plan: grantPlan,
+              new_status: 'active',
+              changed_by: currentUser.id,
+              reason: `Création manuelle par admin - Durée: ${days} jours`
+            });
+        }
+      }
+
+      alert(`✅ Abonnement ${grantPlan.toUpperCase()} accordé avec succès pour ${days} jours !`);
+      setShowGrantModal(false);
+      setSelectedUser(null);
+      setGrantPlan('pro');
+      setGrantDuration('30');
+      loadAllUsers();
+    } catch (err) {
+      console.error('Unexpected error:', err);
+      alert(`Erreur inattendue: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
     }
-
-    alert(`Abonnement ${grantPlan} (${days} jours) accordé avec succès`);
-    setShowGrantModal(false);
-    setSelectedUser(null);
-    setGrantPlan('premium');
-    setGrantDuration('30');
-    loadAllUsers();
   };
 
   const openGrantModal = (user: UserWithCredits, type: 'credits' | 'subscription') => {

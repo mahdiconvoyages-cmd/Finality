@@ -4,6 +4,7 @@ import { ArrowLeft, Camera, Check, AlertTriangle, Loader, CheckCircle, X, ArrowR
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
+import { useInspectionPersistence } from '../hooks/useInspectionPersistence';
 
 interface Mission {
   id: string;
@@ -100,8 +101,43 @@ export default function InspectionDeparture() {
     },
   ]);
 
+  const inspectionState = {
+    currentStep,
+    fuelLevel,
+    mileage,
+    condition,
+    notes,
+    keysCount,
+    hasVehicleDocuments,
+    hasRegistrationCard,
+    vehicleIsFull,
+    windshieldCondition,
+    clientName,
+  };
+
+  const { saveState, loadState, clearState } = useInspectionPersistence(
+    missionId,
+    'departure',
+    inspectionState
+  );
+
   useEffect(() => {
     loadMission();
+
+    const savedState = loadState();
+    if (savedState && window.confirm('Une inspection en cours a été trouvée. Voulez-vous la reprendre ?')) {
+      setCurrentStep(savedState.currentStep || 0);
+      setFuelLevel(savedState.fuelLevel || '50');
+      setMileage(savedState.mileage || '');
+      setCondition(savedState.condition || 'good');
+      setNotes(savedState.notes || '');
+      setKeysCount(savedState.keysCount || 1);
+      setHasVehicleDocuments(savedState.hasVehicleDocuments || false);
+      setHasRegistrationCard(savedState.hasRegistrationCard || false);
+      setVehicleIsFull(savedState.vehicleIsFull || false);
+      setWindshieldCondition(savedState.windshieldCondition || 'bon');
+      setClientName(savedState.clientName || '');
+    }
   }, [missionId]);
 
   const loadMission = async () => {
@@ -272,6 +308,7 @@ export default function InspectionDeparture() {
         .update({ status: 'in_progress' })
         .eq('id', missionId);
 
+      clearState();
       alert('Inspection terminée avec succès !');
       navigate('/team-missions');
     } catch (error: any) {

@@ -3,6 +3,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import Layout from './components/Layout';
+import ErrorBoundary from './components/ErrorBoundary';
 
 import Home from './pages/Home';
 import Legal from './pages/Legal';
@@ -36,9 +37,10 @@ import InspectionArrival from './pages/InspectionArrival';
 
 function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <Routes>
+    <ErrorBoundary>
+      <Router>
+        <AuthProvider>
+          <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/legal" element={<Legal />} />
           <Route path="/about" element={<About />} />
@@ -253,10 +255,11 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <CookieConsent />
-        <ChatAssistant />
-      </AuthProvider>
-    </Router>
+          <CookieConsent />
+          <ChatAssistant />
+        </AuthProvider>
+      </Router>
+    </ErrorBoundary>
   );
 }
 

@@ -4,6 +4,7 @@ import { ArrowLeft, Camera, Loader, CheckCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
+import { useInspectionPersistence } from '../hooks/useInspectionPersistence';
 
 interface Mission {
   id: string;
@@ -91,8 +92,27 @@ export default function InspectionArrival() {
     },
   ]);
 
+  const inspectionState = {
+    currentStep,
+    notes,
+    clientName,
+  };
+
+  const { saveState, loadState, clearState } = useInspectionPersistence(
+    missionId,
+    'arrival',
+    inspectionState
+  );
+
   useEffect(() => {
     loadData();
+
+    const savedState = loadState();
+    if (savedState && window.confirm('Une inspection en cours a été trouvée. Voulez-vous la reprendre ?')) {
+      setCurrentStep(savedState.currentStep || 0);
+      setNotes(savedState.notes || '');
+      setClientName(savedState.clientName || '');
+    }
   }, [missionId]);
 
   const loadData = async () => {
@@ -310,6 +330,7 @@ export default function InspectionArrival() {
         .update({ status: 'completed' })
         .eq('id', missionId);
 
+      clearState();
       alert('Inspection d\'arrivée terminée avec succès ! Mission finalisée.');
       navigate('/team-missions');
     } catch (error: any) {

@@ -57,7 +57,16 @@ export default function WeatherTimeCard() {
       }
 
       const response = await fetch(url);
-      if (!response.ok) throw new Error('Weather API error');
+      if (!response.ok) {
+        console.error('Weather API error:', response.status);
+        setWeather({
+          temp: 20,
+          description: 'Météo non disponible',
+          icon: '🌤️',
+          city: 'Paris',
+        });
+        return;
+      }
 
       const data = await response.json();
 
@@ -81,6 +90,12 @@ export default function WeatherTimeCard() {
       });
     } catch (error) {
       console.error('Error loading weather:', error);
+      setWeather({
+        temp: 20,
+        description: 'Météo non disponible',
+        icon: '🌤️',
+        city: 'Paris',
+      });
     } finally {
       setLoading(false);
     }

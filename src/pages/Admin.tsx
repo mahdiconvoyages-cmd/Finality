@@ -244,14 +244,30 @@ export default function Admin() {
           departure_address,
           arrival_address,
           scheduled_date,
-          profiles!missions_user_id_fkey(email, full_name),
-          contacts!missions_driver_id_fkey(first_name, last_name)
+          driver_id,
+          user_id,
+          profiles!missions_user_id_fkey(email, full_name)
         `)
         .in('status', ['pending', 'in_progress'])
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;
-      setTrackingMissions(data || []);
+
+      const missionsWithDrivers = await Promise.all(
+        (data || []).map(async (mission) => {
+          if (mission.driver_id) {
+            const { data: driver } = await supabase
+              .from('contacts')
+              .select('first_name, last_name')
+              .eq('id', mission.driver_id)
+              .single();
+            return { ...mission, driver };
+          }
+          return { ...mission, driver: null };
+        })
+      );
+
+      setTrackingMissions(missionsWithDrivers);
     } catch (error) {
       console.error('Error loading tracking missions:', error);
     }
@@ -285,7 +301,7 @@ export default function Admin() {
       supabase.from('user_credits').select('balance'),
       supabase.from('contacts').select('*', { count: 'exact', head: true }),
       supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', weekAgo.toISOString()),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('last_sign_in_at', today.toISOString().split('T')[0]),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('transactions').select('amount').eq('payment_status', 'paid').gte('created_at', monthStart.toISOString()),
       supabase.from('missions').select('*', { count: 'exact', head: true }).gte('created_at', monthStart.toISOString()),
     ]);
@@ -317,7 +333,7 @@ export default function Admin() {
         .select(`
           *,
           credits:user_credits(balance),
-          subscription:subscriptions(status, plan, current_period_end)
+          subscription:subscriptions!subscriptions_user_id_fkey(status, plan, current_period_end)
         `)
         .order('created_at', { ascending: false });
 
@@ -1050,11 +1066,11 @@ export default function Admin() {
                               {mission.profiles?.full_name || mission.profiles?.email || 'N/A'}
                             </p>
                           </div>
-                          {mission.contacts && (
+                          {mission.driver && (
                             <div>
                               <p className="text-xs text-slate-500 font-bold">Chauffeur</p>
                               <p className="font-bold text-slate-900">
-                                {mission.contacts.first_name} {mission.contacts.last_name}
+                                {mission.driver.first_name} {mission.driver.last_name}
                               </p>
                             </div>
                           )}

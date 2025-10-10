@@ -11,6 +11,57 @@ export default function PlanCreditsCard() {
 
   useEffect(() => {
     loadData();
+
+    if (!user) return;
+
+    const creditsChannel = supabase
+      .channel('user-credits-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'user_credits',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          if (payload.new && 'balance' in payload.new) {
+            setCredits(payload.new.balance as number);
+          }
+        }
+      )
+      .subscribe();
+
+    const subscriptionsChannel = supabase
+      .channel('user-subscriptions-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'subscriptions',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          if (payload.new && 'plan' in payload.new) {
+            const planNames: { [key: string]: string } = {
+              'free': 'Gratuit',
+              'basic': 'Basique',
+              'pro': 'Pro',
+              'premium': 'Premium',
+              'enterprise': 'Enterprise',
+              'business': 'Business'
+            };
+            setPlanName(planNames[payload.new.plan as string] || payload.new.plan as string);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(creditsChannel);
+      supabase.removeChannel(subscriptionsChannel);
+    };
   }, [user]);
 
   const loadData = async () => {
@@ -43,7 +94,8 @@ export default function PlanCreditsCard() {
           'basic': 'Basique',
           'pro': 'Pro',
           'premium': 'Premium',
-          'enterprise': 'Enterprise'
+          'enterprise': 'Enterprise',
+          'business': 'Business'
         };
         setPlanName(planNames[subscriptionResult.data.plan] || subscriptionResult.data.plan);
       }

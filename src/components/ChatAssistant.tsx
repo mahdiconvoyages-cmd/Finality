@@ -31,6 +31,26 @@ export default function ChatAssistant() {
   useEffect(() => {
     if (currentConversationId) {
       loadMessages(currentConversationId);
+
+      const messagesChannel = supabase
+        .channel(`ai-messages-${currentConversationId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'ai_messages',
+            filter: `conversation_id=eq.${currentConversationId}`
+          },
+          (payload) => {
+            setMessages((prev) => [...prev, payload.new as AIMessage]);
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(messagesChannel);
+      };
     }
   }, [currentConversationId]);
 

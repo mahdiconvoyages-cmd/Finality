@@ -72,6 +72,57 @@ export default function Admin() {
 
   useEffect(() => {
     loadAdminData();
+
+    const subscriptionsChannel = supabase
+      .channel('admin-subscriptions-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'subscriptions'
+        },
+        () => {
+          loadAllUsers();
+        }
+      )
+      .subscribe();
+
+    const creditsChannel = supabase
+      .channel('admin-credits-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'user_credits'
+        },
+        () => {
+          loadAllUsers();
+        }
+      )
+      .subscribe();
+
+    const profilesChannel = supabase
+      .channel('admin-profiles-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'profiles'
+        },
+        () => {
+          loadAllUsers();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscriptionsChannel);
+      supabase.removeChannel(creditsChannel);
+      supabase.removeChannel(profilesChannel);
+    };
   }, []);
 
   useEffect(() => {

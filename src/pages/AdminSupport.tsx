@@ -45,6 +45,25 @@ export default function AdminSupport() {
 
   useEffect(() => {
     loadConversations();
+
+    const conversationsChannel = supabase
+      .channel('admin-support-conversations-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'support_conversations'
+        },
+        () => {
+          loadConversations();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(conversationsChannel);
+    };
   }, []);
 
   useEffect(() => {

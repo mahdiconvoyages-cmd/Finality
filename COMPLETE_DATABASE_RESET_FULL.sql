@@ -6,15 +6,10 @@
 -- Version: COMPLETE avec toutes les tables des migrations
 -- ============================================================================
 
--- ÉTAPE 1: Supprimer toutes les extensions, fonctions et triggers
+-- ÉTAPE 1: Supprimer toutes les fonctions et triggers
 -- ============================================================================
-
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users CASCADE;
-DROP TRIGGER IF EXISTS update_subscriptions_updated_at ON subscriptions CASCADE;
-DROP TRIGGER IF EXISTS update_invoices_updated_at ON invoices CASCADE;
-DROP TRIGGER IF EXISTS update_quotes_updated_at ON quotes CASCADE;
-DROP TRIGGER IF EXISTS calculate_invoice_item_amount ON invoice_items CASCADE;
-DROP TRIGGER IF EXISTS calculate_quote_item_amount ON quote_items CASCADE;
+-- Note: On supprime d'abord les fonctions avec CASCADE pour supprimer automatiquement
+-- tous les triggers qui les utilisent, même si les tables n'existent pas encore
 
 DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
 DROP FUNCTION IF EXISTS public.refresh_user_credits() CASCADE;

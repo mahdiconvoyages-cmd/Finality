@@ -346,11 +346,14 @@ export default function Admin() {
       }
     }
 
-    alert(`${amount} crédits ajoutés avec succès`);
+    // Recharger immédiatement
+    await loadAllUsers();
+
+    alert(`✅ ${amount} crédits ajoutés avec succès !✅✅ Vérifiez le tableau ci-dessous.✅✅ Balance totale : ${(selectedUser.credits?.balance || 0) + amount} crédits`);
+
     setShowGrantModal(false);
     setSelectedUser(null);
     setGrantAmount('');
-    loadAllUsers();
   };
 
   const handleGrantSubscription = async () => {
@@ -461,12 +464,15 @@ export default function Admin() {
         }
       }
 
-      alert(`✅ Abonnement ${grantPlan.toUpperCase()} accordé avec succès pour ${days} jours !`);
+      // Recharger immédiatement
+      await loadAllUsers();
+
+      alert(`✅ Abonnement ${grantPlan.toUpperCase()} accordé avec succès !✅✅ Durée : ${days} jours✅✅ Expire le : ${endDate.toLocaleDateString('fr-FR')}✅✅ Vérifiez le tableau ci-dessous.`);
+
       setShowGrantModal(false);
       setSelectedUser(null);
       setGrantPlan('pro');
       setGrantDuration('30');
-      loadAllUsers();
     } catch (err) {
       console.error('Unexpected error:', err);
       alert(`Erreur inattendue: ${err instanceof Error ? err.message : 'Erreur inconnue'}`);

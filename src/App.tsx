@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
+import ToastContainer from './components/Toast';
 
 import Home from './pages/Home';
 import Legal from './pages/Legal';
@@ -257,6 +258,7 @@ function App() {
         </Routes>
           <CookieConsent />
           <ChatAssistant />
+          <ToastContainer />
         </AuthProvider>
       </Router>
     </ErrorBoundary>

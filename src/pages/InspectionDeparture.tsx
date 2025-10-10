@@ -5,6 +5,9 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
 import { useInspectionPersistence } from '../hooks/useInspectionPersistence';
+import AutoSaveIndicator from '../components/AutoSaveIndicator';
+import InspectionSkeleton from '../components/InspectionSkeleton';
+import { showToast } from '../components/Toast';
 
 interface Mission {
   id: string;
@@ -115,10 +118,14 @@ export default function InspectionDeparture() {
     clientName,
   };
 
-  const { saveState, loadState, clearState } = useInspectionPersistence(
+  const { saveState, loadState, clearState, lastSaved, isSaving, saveError } = useInspectionPersistence(
     missionId,
     'departure',
-    inspectionState
+    inspectionState,
+    {
+      onSave: () => showToast('success', 'Progression sauvegardée', 'Vos données sont en sécurité', 2000),
+      onError: () => showToast('error', 'Erreur de sauvegarde', 'Veuillez réessayer'),
+    }
   );
 
   useEffect(() => {
@@ -309,13 +316,13 @@ export default function InspectionDeparture() {
         .eq('id', missionId);
 
       clearState();
-      alert('Inspection terminée avec succès !');
-      navigate('/team-missions');
+      showToast('success', 'Inspection terminée !', 'L\'état des lieux a été finalisé avec succès');
+      setTimeout(() => navigate('/team-missions'), 1500);
     } catch (error: any) {
       console.error('Error completing inspection:', error);
       const errorMessage = error?.message || 'Une erreur est survenue lors de la finalisation';
-      alert(`Erreur: ${errorMessage}\n\nVous allez être redirigé vers vos missions.`);
-      setTimeout(() => navigate('/team-missions'), 1000);
+      showToast('error', 'Erreur lors de la finalisation', errorMessage);
+      setTimeout(() => navigate('/team-missions'), 2000);
     } finally {
       setSaving(false);
     }
@@ -328,17 +335,7 @@ export default function InspectionDeparture() {
   const currentPhoto = photoSteps[currentStep];
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-900 to-slate-800">
-        <div className="text-center">
-          <div className="relative mb-4 mx-auto w-16 h-16">
-            <div className="animate-spin rounded-full h-16 w-16 border-4 border-slate-700"></div>
-            <div className="animate-spin rounded-full h-16 w-16 border-4 border-t-teal-500 absolute top-0 left-0"></div>
-          </div>
-          <p className="text-white">Chargement...</p>
-        </div>
-      </div>
-    );
+    return <InspectionSkeleton />;
   }
 
   if (!mission) {
@@ -706,6 +703,8 @@ export default function InspectionDeparture() {
           </div>
         </div>
       </div>
+
+      <AutoSaveIndicator lastSaved={lastSaved} saving={isSaving} error={saveError} />
     </div>
   );
 }

@@ -1,29 +1,49 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 
 interface InspectionState {
   [key: string]: any;
 }
 
+interface PersistenceCallbacks {
+  onSave?: (savedAt: Date) => void;
+  onLoad?: (state: InspectionState) => void;
+  onError?: (error: Error) => void;
+}
+
 export function useInspectionPersistence(
   missionId: string | undefined,
   type: 'departure' | 'arrival',
-  state: InspectionState
+  state: InspectionState,
+  callbacks?: PersistenceCallbacks
 ) {
   const storageKey = `inspection_${type}_${missionId}`;
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
 
   const saveState = useCallback(() => {
     if (!missionId) return;
 
+    setIsSaving(true);
+    setSaveError(false);
+
     try {
+      const now = new Date();
       const dataToSave = {
         ...state,
-        savedAt: new Date().toISOString(),
+        savedAt: now.toISOString(),
       };
       localStorage.setItem(storageKey, JSON.stringify(dataToSave));
+      setLastSaved(now);
+      callbacks?.onSave?.(now);
     } catch (error) {
       console.error('Error saving inspection state:', error);
+      setSaveError(true);
+      callbacks?.onError?.(error as Error);
+    } finally {
+      setIsSaving(false);
     }
-  }, [missionId, storageKey, state]);
+  }, [missionId, storageKey, state, callbacks]);
 
   const loadState = useCallback((): InspectionState | null => {
     if (!missionId) return null;
@@ -42,16 +62,20 @@ export function useInspectionPersistence(
         return null;
       }
 
+      callbacks?.onLoad?.(parsed);
+      setLastSaved(savedAt);
       return parsed;
     } catch (error) {
       console.error('Error loading inspection state:', error);
+      callbacks?.onError?.(error as Error);
       return null;
     }
-  }, [missionId, storageKey]);
+  }, [missionId, storageKey, callbacks]);
 
   const clearState = useCallback(() => {
     if (!missionId) return;
     localStorage.removeItem(storageKey);
+    setLastSaved(null);
   }, [missionId, storageKey]);
 
   useEffect(() => {
@@ -75,5 +99,8 @@ export function useInspectionPersistence(
     saveState,
     loadState,
     clearState,
+    lastSaved,
+    isSaving,
+    saveError,
   };
 }

@@ -5,6 +5,9 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import SignatureCanvas from '../components/inspection/SignatureCanvas';
 import { useInspectionPersistence } from '../hooks/useInspectionPersistence';
+import AutoSaveIndicator from '../components/AutoSaveIndicator';
+import InspectionSkeleton from '../components/InspectionSkeleton';
+import { showToast } from '../components/Toast';
 
 interface Mission {
   id: string;

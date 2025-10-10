@@ -1,7 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 
-const MOLLIE_API_KEY = 'live_dRzc5UMWs52bWwuRcQxvqfE6KKTkRq';
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -19,6 +17,7 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const mollieApiKey = Deno.env.get('MOLLIE_API_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const { id: paymentId } = await req.json();
@@ -37,7 +36,7 @@ Deno.serve(async (req: Request) => {
       `https://api.mollie.com/v2/payments/${paymentId}`,
       {
         headers: {
-          'Authorization': `Bearer ${MOLLIE_API_KEY}`,
+          'Authorization': `Bearer ${mollieApiKey}`,
         },
       }
     );

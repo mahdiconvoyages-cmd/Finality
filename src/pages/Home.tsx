@@ -12,8 +12,8 @@ const carouselImages = [blablacarImg, gemini1Img, chatgptImg, geminiMImg];
 export default function Home() {
   return (
     <div className="min-h-screen bg-slate-900 text-white">
-      <nav className="p-6 border-b border-slate-800">
-        <div className="container mx-auto flex justify-between items-center">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-slate-900/20 backdrop-blur-xl border-b border-white/10 shadow-lg">
+        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
           <Link to="/" className="flex items-center gap-3 hover:scale-105 transition-transform group">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg group-hover:shadow-blue-500/50 transition-shadow">
               <span className="text-white font-black text-lg">XZ</span>
@@ -39,7 +39,7 @@ export default function Home() {
         </div>
       </nav>
 
-      <section className="relative min-h-screen flex items-center overflow-hidden">
+      <section className="relative min-h-screen flex items-center overflow-hidden pt-20">
         <div className="absolute inset-0 z-0">
           <ImageCarousel images={carouselImages} interval={3500} />
           <div className="absolute inset-0 bg-gradient-to-br from-slate-900/50 via-slate-900/40 to-slate-900/50"></div>
@@ -78,7 +78,7 @@ export default function Home() {
 
       <section id="features" className="container mx-auto px-6 py-20">
         <h3 className="text-3xl md:text-4xl font-bold text-center mb-12">Fonctionnalités principales</h3>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
           <FeatureCard
             icon={<Truck className="w-6 h-6" />}
             title="Gestion des Missions"
@@ -167,7 +167,7 @@ export default function Home() {
       </section>
 
       <section className="container mx-auto px-6 py-20 text-center">
-        <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-12 rounded-2xl max-w-3xl mx-auto">
+        <div className="bg-white/5 backdrop-blur-xl border border-white/20 p-12 rounded-3xl max-w-3xl mx-auto shadow-2xl">
           <h3 className="text-3xl md:text-4xl font-bold mb-4">Prêt à optimiser votre convoyage ?</h3>
           <p className="text-xl text-slate-300 mb-8">
             Rejoignez des centaines de professionnels qui utilisent xCrackz quotidiennement.
@@ -181,7 +181,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-800 mt-20">
+      <footer className="bg-slate-900/50 backdrop-blur-xl border-t border-white/10 mt-20">
         <div className="container mx-auto px-6 py-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="text-center md:text-left">
@@ -204,7 +204,7 @@ export default function Home() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
-    <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-xl hover:bg-white/10 transition group">
+    <div className="bg-white/5 backdrop-blur-xl border border-white/20 p-8 rounded-2xl hover:bg-white/10 hover:border-white/30 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 group">
       <div className="w-16 h-16 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 border-2 border-teal-500 rounded-2xl flex items-center justify-center mb-4 text-teal-400 group-hover:scale-110 transition">
         {icon}
       </div>
@@ -216,7 +216,7 @@ function FeatureCard({ icon, title, description }: { icon: React.ReactNode; titl
 
 function TestimonialCard({ text, author, role }: { text: string; author: string; role: string }) {
   return (
-    <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-8 rounded-xl">
+    <div className="bg-white/5 backdrop-blur-xl border border-white/20 p-8 rounded-2xl shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all">
       <div className="flex gap-1 mb-4 text-yellow-400">
         {[...Array(5)].map((_, i) => (
           <Star key={i} className="w-5 h-5 fill-current" />
@@ -237,7 +237,7 @@ function PricingCard({ title, price, period, features, popular }: {
   popular?: boolean;
 }) {
   return (
-    <div className={`bg-white/5 backdrop-blur-sm border ${popular ? 'border-teal-400 border-2' : 'border-white/10'} p-8 rounded-xl text-center relative`}>
+    <div className={`bg-white/5 backdrop-blur-xl border ${popular ? 'border-teal-400 border-2 shadow-teal-500/20' : 'border-white/20'} p-8 rounded-2xl text-center relative shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all`}>
       {popular && (
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-teal-400 text-slate-900 px-4 py-1 rounded-full text-sm font-bold">
           ✨ POPULAIRE

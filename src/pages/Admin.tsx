@@ -24,6 +24,9 @@ interface User {
   user_type: string;
   company_name?: string;
   phone?: string;
+  banned?: boolean;
+  ban_reason?: string;
+  banned_at?: string;
 }
 
 interface UserWithCredits extends User {
@@ -170,25 +173,40 @@ export default function Admin() {
   };
 
   const loadAllUsers = async () => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select(`
-        *,
-        credits:user_credits(balance),
-        subscription:subscriptions(status, plan, current_period_end)
-      `)
-      .order('created_at', { ascending: false });
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select(`
+          *,
+          credits:user_credits(balance),
+          subscription:subscriptions(status, plan, current_period_end)
+        `)
+        .order('created_at', { ascending: false });
 
-    if (error) throw error;
+      if (error) {
+        console.error('Error loading users:', error);
+        // Fallback: charger juste les profils sans relations
+        const { data: simpleData } = await supabase
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: false });
 
-    const usersWithData = (data || []).map(user => ({
-      ...user,
-      credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
-      subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
-    }));
+        setAllUsers(simpleData || []);
+        setFilteredUsers(simpleData || []);
+        return;
+      }
 
-    setAllUsers(usersWithData);
-    setFilteredUsers(usersWithData);
+      const usersWithData = (data || []).map(user => ({
+        ...user,
+        credits: Array.isArray(user.credits) ? user.credits[0] : user.credits,
+        subscription: Array.isArray(user.subscription) ? user.subscription[0] : user.subscription
+      }));
+
+      setAllUsers(usersWithData);
+      setFilteredUsers(usersWithData);
+    } catch (err) {
+      console.error('Error in loadAllUsers:', err);
+    }
   };
 
   const loadRecentTransactions = async () => {
@@ -236,8 +254,38 @@ export default function Admin() {
     }
   };
 
+  const handleBanUser = async (userId: string, userEmail: string, currentlyBanned: boolean) => {
+    const action = currentlyBanned ? 'débannir' : 'bannir';
+    const reason = currentlyBanned ? null : prompt(`Raison du bannissement de ${userEmail}:`);
+
+    if (!currentlyBanned && !reason) return;
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        banned: !currentlyBanned,
+        ban_reason: reason,
+        banned_at: currentlyBanned ? null : new Date().toISOString()
+      })
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error banning user:', error);
+      alert(`Erreur lors du ${action}issement de l'utilisateur`);
+    } else {
+      alert(`Utilisateur ${currentlyBanned ? 'débanni' : 'banni'} avec succès`);
+      loadAllUsers();
+    }
+  };
+
   const handleDeleteUser = async (userId: string, userEmail: string) => {
-    if (!confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur ${userEmail} ?`)) {
+    if (!confirm(`⚠️ ATTENTION: Êtes-vous ABSOLUMENT sûr de vouloir SUPPRIMER DÉFINITIVEMENT l'utilisateur ${userEmail} ?\n\nCette action est IRRÉVERSIBLE et supprimera:\n- Le profil utilisateur\n- Toutes ses missions\n- Tous ses contacts\n- Son historique de transactions\n- Toutes ses données\n\nTapez "SUPPRIMER" pour confirmer`)) {
+      return;
+    }
+
+    const confirmation = prompt('Tapez "SUPPRIMER" en majuscules pour confirmer:');
+    if (confirmation !== 'SUPPRIMER') {
+      alert('Suppression annulée');
       return;
     }
 
@@ -657,7 +705,7 @@ export default function Admin() {
                         )}
                       </td>
                       <td className="py-4 px-4">
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-wrap">
                           {user.is_admin && (
                             <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-red-100 text-red-700">
                               ADMIN
@@ -666,6 +714,11 @@ export default function Admin() {
                           {user.is_verified && (
                             <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-green-100 text-green-700">
                               VÉRIFIÉ
+                            </span>
+                          )}
+                          {user.banned && (
+                            <span className="inline-block px-2 py-1 text-xs font-bold rounded-full bg-orange-100 text-orange-700" title={user.ban_reason || 'Banni'}>
+                              BANNI
                             </span>
                           )}
                         </div>
@@ -700,9 +753,21 @@ export default function Admin() {
                           </button>
 
                           <button
+                            onClick={() => handleBanUser(user.id, user.email, user.banned || false)}
+                            className={`p-2 rounded-lg transition ${
+                              user.banned
+                                ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
+                                : 'bg-yellow-100 text-yellow-600 hover:bg-yellow-200'
+                            }`}
+                            title={user.banned ? 'Débannir' : 'Bannir l\'utilisateur'}
+                          >
+                            <AlertTriangle className="w-4 h-4" />
+                          </button>
+
+                          <button
                             onClick={() => handleDeleteUser(user.id, user.email)}
                             className="p-2 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg transition"
-                            title="Supprimer l'utilisateur"
+                            title="Supprimer définitivement l'utilisateur"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -852,9 +917,12 @@ export default function Admin() {
                     onChange={(e) => setGrantPlan(e.target.value)}
                     className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                   >
-                    <option value="basic">Basic</option>
-                    <option value="premium">Premium</option>
-                    <option value="enterprise">Enterprise</option>
+                    <option value="free">Free (0€)</option>
+                    <option value="starter">Starter - 10 crédits (9.99€)</option>
+                    <option value="basic">Basic - 25 crédits (19.99€)</option>
+                    <option value="pro">Pro - 100 crédits (49.99€) ⭐</option>
+                    <option value="business">Business - 500 crédits (79.99€)</option>
+                    <option value="enterprise">Enterprise - 1500 crédits (119.99€)</option>
                   </select>
                 </div>
 

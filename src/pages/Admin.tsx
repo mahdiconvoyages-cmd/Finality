@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation } from 'lucide-react';
+import { Users, Truck, DollarSign, CreditCard, TrendingUp, Package, ShoppingCart, UserCheck, Search, Plus, Shield, Ban, Trash2, CheckCircle, XCircle, Gift, AlertTriangle, MapPin, Navigation, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
@@ -55,8 +55,9 @@ export default function Admin() {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tracking'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tracking' | 'support'>('overview');
   const [trackingMissions, setTrackingMissions] = useState<any[]>([]);
+  const [supportCount, setSupportCount] = useState(0);
 
   const [showGrantModal, setShowGrantModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserWithCredits | null>(null);
@@ -85,11 +86,26 @@ export default function Admin() {
         loadAllUsers(),
         loadRecentTransactions(),
         loadTrackingMissions(),
+        loadSupportCount(),
       ]);
     } catch (error) {
       console.error('Error loading admin data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadSupportCount = async () => {
+    try {
+      const { count, error } = await supabase
+        .from('support_conversations')
+        .select('*', { count: 'exact', head: true })
+        .in('status', ['open', 'pending']);
+
+      if (error) throw error;
+      setSupportCount(count || 0);
+    } catch (error) {
+      console.error('Error loading support count:', error);
     }
   };
 
@@ -413,6 +429,13 @@ export default function Admin() {
           <MapPin className="w-5 h-5" />
           Suivi GPS ({trackingMissions.length})
         </button>
+        <Link
+          to="/admin/support"
+          className={`px-6 py-3 font-semibold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900`}
+        >
+          <MessageCircle className="w-5 h-5" />
+          Support ({supportCount})
+        </Link>
       </div>
 
       {activeTab === 'overview' ? (

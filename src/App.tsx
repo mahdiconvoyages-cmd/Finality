@@ -25,6 +25,7 @@ import Profile from './pages/Profile';
 import MissionTracking from './pages/MissionTracking';
 import Shop from './pages/Shop';
 import Admin from './pages/Admin';
+import AdminSupport from './pages/AdminSupport';
 import AccountSecurity from './pages/AccountSecurity';
 import PublicTracking from './pages/PublicTracking';
 import TrackingList from './pages/TrackingList';
@@ -233,6 +234,17 @@ function App() {
               <AdminRoute>
                 <Layout>
                   <AccountSecurity />
+                </Layout>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path="/admin/support"
+            element={
+              <AdminRoute>
+                <Layout>
+                  <AdminSupport />
                 </Layout>
               </AdminRoute>
             }

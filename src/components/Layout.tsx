@@ -18,7 +18,7 @@ export default function Layout({ children }: LayoutProps) {
   const { signOut, user } = useAuth();
   const { isAdmin } = useAdmin();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarPinned, setSidebarPinned] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState(true);
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [forceHide, setForceHide] = useState(false);
   const [firstName, setFirstName] = useState<string>('');

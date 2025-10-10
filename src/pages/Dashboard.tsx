@@ -69,19 +69,26 @@ export default function Dashboard() {
 
   const loadWeather = async () => {
     if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          const weatherData = await getCurrentWeather(latitude, longitude);
-          setWeather(weatherData);
-        },
-        async (error) => {
-          console.warn('Geolocation error:', error);
-          const weatherData = await getCurrentWeather();
-          setWeather(weatherData);
-        }
-      );
+      try {
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 5000,
+            maximumAge: 0
+          });
+        });
+
+        const { latitude, longitude } = position.coords;
+        console.log('📍 Localisation détectée:', { latitude, longitude });
+        const weatherData = await getCurrentWeather(latitude, longitude);
+        setWeather(weatherData);
+      } catch (error) {
+        console.warn('⚠️ Géolocalisation refusée ou indisponible, utilisation de Paris par défaut');
+        const weatherData = await getCurrentWeather();
+        setWeather(weatherData);
+      }
     } else {
+      console.warn('⚠️ Géolocalisation non supportée');
       const weatherData = await getCurrentWeather();
       setWeather(weatherData);
     }
@@ -257,7 +264,7 @@ export default function Dashboard() {
               <CloudRain className="w-6 h-6 text-white" />
             )}
           </div>
-          <p className="text-slate-600 text-sm font-semibold mb-2">Météo Paris</p>
+          <p className="text-slate-600 text-sm font-semibold mb-2">Météo locale</p>
           {weather ? (
             <div className="flex flex-col gap-1">
               <p className="text-3xl font-black text-slate-800">{weather.temperature}°C</p>
@@ -283,24 +290,57 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex items-end justify-between gap-3 h-64 px-4">
+            <div className="flex items-end justify-between gap-2 h-64 px-4">
               {monthlyData.map((data, index) => {
                 const percentage = maxMissions > 0 ? (data.missions / maxMissions) * 100 : 0;
-                const height = Math.max(percentage, 5);
+                const height = Math.max(percentage, 8);
+                const isCurrentMonth = index === monthlyData.length - 1;
                 return (
-                  <div key={index} className="flex-1 flex flex-col items-center gap-3 group">
+                  <div key={index} className="flex-1 flex flex-col items-center gap-2 group relative">
+                    <div className="absolute -top-20 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-sm text-white px-4 py-3 rounded-xl text-xs font-semibold opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-10 whitespace-nowrap shadow-2xl border border-white/10">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-cyan-400"></div>
+                          <span className="text-cyan-300">{data.missions} mission{data.missions > 1 ? 's' : ''}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-emerald-400"></div>
+                          <span className="text-emerald-300">{data.revenue.toLocaleString('fr-FR')}€</span>
+                        </div>
+                      </div>
+                      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 rotate-45 w-2.5 h-2.5 bg-slate-900/95 border-r border-b border-white/10"></div>
+                    </div>
+
                     <div className="relative w-full flex items-end justify-center" style={{ height: '200px' }}>
                       <div
-                        className="w-full bg-gradient-to-t from-blue-500 to-cyan-400 rounded-t-xl hover:from-blue-600 hover:to-cyan-500 transition-all duration-500 shadow-lg hover:shadow-xl hover:shadow-blue-500/50 relative overflow-hidden group-hover:scale-105"
+                        className={`w-full rounded-t-2xl transition-all duration-500 hover:scale-110 cursor-pointer relative overflow-hidden shadow-lg group-hover:shadow-2xl ${
+                          isCurrentMonth
+                            ? 'bg-gradient-to-t from-emerald-500 via-cyan-500 to-blue-500 animate-pulse shadow-emerald-500/50 group-hover:shadow-emerald-500/70'
+                            : 'bg-gradient-to-t from-blue-600 via-cyan-500 to-cyan-400 shadow-blue-500/50 group-hover:shadow-cyan-500/70'
+                        }`}
                         style={{ height: `${height}%` }}
                       >
-                        <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                        <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity shadow-xl">
-                          {data.missions} mission{data.missions > 1 ? 's' : ''}
+                        <div className="absolute inset-0 bg-gradient-to-t from-white/0 via-white/30 to-white/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+
+                        {isCurrentMonth && (
+                          <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 bg-emerald-400 rounded-full animate-ping"></div>
+                        )}
+
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <span className="text-white font-bold text-sm opacity-0 group-hover:opacity-100 transition-opacity bg-black/30 backdrop-blur-sm px-3 py-1 rounded-full">
+                            {data.missions}
+                          </span>
                         </div>
                       </div>
                     </div>
-                    <span className="text-xs font-bold capitalize text-slate-700 group-hover:text-blue-600 transition">{data.month}</span>
+
+                    <span className={`text-xs font-bold capitalize transition-colors ${
+                      isCurrentMonth ? 'text-emerald-600' : 'text-slate-700 group-hover:text-cyan-600'
+                    }`}>
+                      {data.month}
+                    </span>
                   </div>
                 );
               })}

@@ -134,7 +134,7 @@ CREATE INDEX IF NOT EXISTS idx_contacts_is_driver
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS driver_availability (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   contact_id uuid REFERENCES contacts(id) ON DELETE CASCADE NOT NULL,
   user_id uuid REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
   day_of_week integer NOT NULL,
@@ -173,7 +173,7 @@ CREATE POLICY "Drivers can view their availability"
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS mission_assignments (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   mission_id uuid REFERENCES missions(id) ON DELETE CASCADE NOT NULL,
   contact_id uuid REFERENCES contacts(id) ON DELETE CASCADE NOT NULL,
   user_id uuid REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
@@ -249,7 +249,7 @@ CREATE POLICY "Drivers can update their assignments"
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS driver_mission_history (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   mission_id uuid REFERENCES missions(id) ON DELETE CASCADE NOT NULL,
   contact_id uuid REFERENCES contacts(id) ON DELETE CASCADE NOT NULL,
   user_id uuid REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,

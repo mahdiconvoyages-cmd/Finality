@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS mission_tracking_sessions (
 CREATE TABLE IF NOT EXISTS mission_public_links (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   mission_id uuid NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
-  unique_token text UNIQUE NOT NULL DEFAULT encode(gen_random_bytes(32), 'base64'),
+  unique_token text UNIQUE NOT NULL DEFAULT encode(extensions.gen_random_bytes(32), 'base64'),
   expires_at timestamptz,
   is_active boolean DEFAULT true,
   created_by uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,

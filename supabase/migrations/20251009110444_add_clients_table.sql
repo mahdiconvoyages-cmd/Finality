@@ -17,7 +17,7 @@
 */
 
 CREATE TABLE IF NOT EXISTS clients (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid REFERENCES profiles(id) ON DELETE CASCADE NOT NULL,
   
   -- Informations de base
@@ -79,9 +79,9 @@ CREATE TRIGGER update_clients_updated_at
   FOR EACH ROW 
   EXECUTE FUNCTION update_updated_at_column();
 
--- Ajouter une colonne client_id aux factures et devis
-ALTER TABLE invoices ADD COLUMN IF NOT EXISTS client_id uuid REFERENCES clients(id) ON DELETE SET NULL;
-ALTER TABLE quotes ADD COLUMN IF NOT EXISTS client_id uuid REFERENCES clients(id) ON DELETE SET NULL;
+-- Ajouter une colonne client_id aux factures (quotes table doesn't exist yet)
+-- ALTER TABLE invoices ADD COLUMN IF NOT EXISTS client_id uuid REFERENCES clients(id) ON DELETE SET NULL;
+-- ALTER TABLE quotes ADD COLUMN IF NOT EXISTS client_id uuid REFERENCES clients(id) ON DELETE SET NULL;
 
-CREATE INDEX IF NOT EXISTS idx_invoices_client_id ON invoices(client_id);
-CREATE INDEX IF NOT EXISTS idx_quotes_client_id ON quotes(client_id);
+-- CREATE INDEX IF NOT EXISTS idx_invoices_client_id ON invoices(client_id);
+-- CREATE INDEX IF NOT EXISTS idx_quotes_client_id ON quotes(client_id);

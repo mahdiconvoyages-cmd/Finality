@@ -14,7 +14,7 @@
 
 -- Table 1: Permissions de calendrier
 CREATE TABLE calendar_permissions (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   shared_with_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   permission_level text NOT NULL DEFAULT 'view',
@@ -40,7 +40,7 @@ CREATE POLICY cal_perm_shared_view ON calendar_permissions
 
 -- Table 2: Événements de calendrier
 CREATE TABLE calendar_events (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   created_by_id uuid REFERENCES profiles(id) ON DELETE SET NULL,
   title text NOT NULL,
@@ -118,7 +118,7 @@ CREATE POLICY cal_evt_shared_delete ON calendar_events
 
 -- Table 3: Participants aux événements
 CREATE TABLE calendar_event_participants (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   event_id uuid NOT NULL REFERENCES calendar_events(id) ON DELETE CASCADE,
   user_id uuid REFERENCES profiles(id) ON DELETE CASCADE,
   contact_id uuid REFERENCES contacts(id) ON DELETE CASCADE,

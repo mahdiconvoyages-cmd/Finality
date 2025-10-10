@@ -114,16 +114,40 @@ CREATE TABLE IF NOT EXISTS profiles (
 
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can view own profile" ON missions;
+DROP POLICY IF EXISTS "Users can view own profile" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own profile" ON invoices;
+DROP POLICY IF EXISTS "Users can view own profile" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own profile" ON quotes;
+DROP POLICY IF EXISTS "Users can view own profile" ON quote_items;
+
 CREATE POLICY "Users can view own profile"
   ON profiles FOR SELECT
   TO authenticated
   USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON missions;
+DROP POLICY IF EXISTS "Users can update own profile" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own profile" ON invoices;
+DROP POLICY IF EXISTS "Users can update own profile" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own profile" ON quotes;
+DROP POLICY IF EXISTS "Users can update own profile" ON quote_items;
 
 CREATE POLICY "Users can update own profile"
   ON profiles FOR UPDATE
   TO authenticated
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON profiles;
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON missions;
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON invoices;
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON quotes;
+DROP POLICY IF EXISTS "Users can view other profiles for covoiturage" ON quote_items;
 
 CREATE POLICY "Users can view other profiles for covoiturage"
   ON profiles FOR SELECT
@@ -184,21 +208,53 @@ CREATE INDEX IF NOT EXISTS idx_missions_tracking_code ON missions(tracking_code)
 
 ALTER TABLE missions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can view own missions" ON missions;
+DROP POLICY IF EXISTS "Users can view own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can view own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can view own missions" ON quote_items;
+
 CREATE POLICY "Users can view own missions"
   ON missions FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can create own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can create own missions" ON missions;
+DROP POLICY IF EXISTS "Users can create own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can create own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can create own missions" ON quote_items;
 
 CREATE POLICY "Users can create own missions"
   ON missions FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can update own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can update own missions" ON missions;
+DROP POLICY IF EXISTS "Users can update own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can update own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can update own missions" ON quote_items;
+
 CREATE POLICY "Users can update own missions"
   ON missions FOR UPDATE
   TO authenticated
   USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON profiles;
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON missions;
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON mission_tracking;
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON invoices;
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON invoice_items;
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON quotes;
+DROP POLICY IF EXISTS "Public can view missions with tracking code" ON quote_items;
 
 CREATE POLICY "Public can view missions with tracking code"
   ON missions FOR SELECT
@@ -227,6 +283,14 @@ CREATE INDEX IF NOT EXISTS idx_mission_tracking_recorded_at ON mission_tracking(
 
 ALTER TABLE mission_tracking ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON missions;
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can view tracking for own missions" ON quote_items;
+
 CREATE POLICY "Users can view tracking for own missions"
   ON mission_tracking FOR SELECT
   TO authenticated
@@ -238,6 +302,14 @@ CREATE POLICY "Users can view tracking for own missions"
     )
   );
 
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON missions;
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can insert tracking for own missions" ON quote_items;
+
 CREATE POLICY "Users can insert tracking for own missions"
   ON mission_tracking FOR INSERT
   TO authenticated
@@ -248,6 +320,14 @@ CREATE POLICY "Users can insert tracking for own missions"
       AND missions.user_id = auth.uid()
     )
   );
+
+DROP POLICY IF EXISTS "Public can view tracking with code" ON profiles;
+DROP POLICY IF EXISTS "Public can view tracking with code" ON missions;
+DROP POLICY IF EXISTS "Public can view tracking with code" ON mission_tracking;
+DROP POLICY IF EXISTS "Public can view tracking with code" ON invoices;
+DROP POLICY IF EXISTS "Public can view tracking with code" ON invoice_items;
+DROP POLICY IF EXISTS "Public can view tracking with code" ON quotes;
+DROP POLICY IF EXISTS "Public can view tracking with code" ON quote_items;
 
 CREATE POLICY "Public can view tracking with code"
   ON mission_tracking FOR SELECT
@@ -306,15 +386,39 @@ CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices(status);
 
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own invoices" ON profiles;
+DROP POLICY IF EXISTS "Users can view own invoices" ON missions;
+DROP POLICY IF EXISTS "Users can view own invoices" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own invoices" ON invoices;
+DROP POLICY IF EXISTS "Users can view own invoices" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own invoices" ON quotes;
+DROP POLICY IF EXISTS "Users can view own invoices" ON quote_items;
+
 CREATE POLICY "Users can view own invoices"
   ON invoices FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can create own invoices" ON profiles;
+DROP POLICY IF EXISTS "Users can create own invoices" ON missions;
+DROP POLICY IF EXISTS "Users can create own invoices" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create own invoices" ON invoices;
+DROP POLICY IF EXISTS "Users can create own invoices" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create own invoices" ON quotes;
+DROP POLICY IF EXISTS "Users can create own invoices" ON quote_items;
+
 CREATE POLICY "Users can create own invoices"
   ON invoices FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own invoices" ON profiles;
+DROP POLICY IF EXISTS "Users can update own invoices" ON missions;
+DROP POLICY IF EXISTS "Users can update own invoices" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own invoices" ON invoices;
+DROP POLICY IF EXISTS "Users can update own invoices" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own invoices" ON quotes;
+DROP POLICY IF EXISTS "Users can update own invoices" ON quote_items;
 
 CREATE POLICY "Users can update own invoices"
   ON invoices FOR UPDATE
@@ -341,6 +445,14 @@ CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id ON invoice_items(invoice
 
 ALTER TABLE invoice_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own invoice items" ON profiles;
+DROP POLICY IF EXISTS "Users can view own invoice items" ON missions;
+DROP POLICY IF EXISTS "Users can view own invoice items" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own invoice items" ON invoices;
+DROP POLICY IF EXISTS "Users can view own invoice items" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own invoice items" ON quotes;
+DROP POLICY IF EXISTS "Users can view own invoice items" ON quote_items;
+
 CREATE POLICY "Users can view own invoice items"
   ON invoice_items FOR SELECT
   TO authenticated
@@ -351,6 +463,14 @@ CREATE POLICY "Users can view own invoice items"
       AND invoices.user_id = auth.uid()
     )
   );
+
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON profiles;
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON missions;
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON invoices;
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON invoice_items;
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON quotes;
+DROP POLICY IF EXISTS "Users can manage own invoice items" ON quote_items;
 
 CREATE POLICY "Users can manage own invoice items"
   ON invoice_items FOR ALL
@@ -414,15 +534,39 @@ CREATE INDEX IF NOT EXISTS idx_quotes_status ON quotes(status);
 
 ALTER TABLE quotes ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own quotes" ON profiles;
+DROP POLICY IF EXISTS "Users can view own quotes" ON missions;
+DROP POLICY IF EXISTS "Users can view own quotes" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own quotes" ON invoices;
+DROP POLICY IF EXISTS "Users can view own quotes" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own quotes" ON quotes;
+DROP POLICY IF EXISTS "Users can view own quotes" ON quote_items;
+
 CREATE POLICY "Users can view own quotes"
   ON quotes FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can create own quotes" ON profiles;
+DROP POLICY IF EXISTS "Users can create own quotes" ON missions;
+DROP POLICY IF EXISTS "Users can create own quotes" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create own quotes" ON invoices;
+DROP POLICY IF EXISTS "Users can create own quotes" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create own quotes" ON quotes;
+DROP POLICY IF EXISTS "Users can create own quotes" ON quote_items;
+
 CREATE POLICY "Users can create own quotes"
   ON quotes FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own quotes" ON profiles;
+DROP POLICY IF EXISTS "Users can update own quotes" ON missions;
+DROP POLICY IF EXISTS "Users can update own quotes" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own quotes" ON invoices;
+DROP POLICY IF EXISTS "Users can update own quotes" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own quotes" ON quotes;
+DROP POLICY IF EXISTS "Users can update own quotes" ON quote_items;
 
 CREATE POLICY "Users can update own quotes"
   ON quotes FOR UPDATE
@@ -449,6 +593,14 @@ CREATE INDEX IF NOT EXISTS idx_quote_items_quote_id ON quote_items(quote_id);
 
 ALTER TABLE quote_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own quote items" ON profiles;
+DROP POLICY IF EXISTS "Users can view own quote items" ON missions;
+DROP POLICY IF EXISTS "Users can view own quote items" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own quote items" ON invoices;
+DROP POLICY IF EXISTS "Users can view own quote items" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own quote items" ON quotes;
+DROP POLICY IF EXISTS "Users can view own quote items" ON quote_items;
+
 CREATE POLICY "Users can view own quote items"
   ON quote_items FOR SELECT
   TO authenticated
@@ -459,6 +611,14 @@ CREATE POLICY "Users can view own quote items"
       AND quotes.user_id = auth.uid()
     )
   );
+
+DROP POLICY IF EXISTS "Users can manage own quote items" ON profiles;
+DROP POLICY IF EXISTS "Users can manage own quote items" ON missions;
+DROP POLICY IF EXISTS "Users can manage own quote items" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can manage own quote items" ON invoices;
+DROP POLICY IF EXISTS "Users can manage own quote items" ON invoice_items;
+DROP POLICY IF EXISTS "Users can manage own quote items" ON quotes;
+DROP POLICY IF EXISTS "Users can manage own quote items" ON quote_items;
 
 CREATE POLICY "Users can manage own quote items"
   ON quote_items FOR ALL
@@ -520,15 +680,39 @@ CREATE INDEX IF NOT EXISTS idx_covoiturage_offers_departure_date ON covoiturage_
 
 ALTER TABLE covoiturage_offers ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Anyone can view available offers" ON profiles;
+DROP POLICY IF EXISTS "Anyone can view available offers" ON missions;
+DROP POLICY IF EXISTS "Anyone can view available offers" ON mission_tracking;
+DROP POLICY IF EXISTS "Anyone can view available offers" ON invoices;
+DROP POLICY IF EXISTS "Anyone can view available offers" ON invoice_items;
+DROP POLICY IF EXISTS "Anyone can view available offers" ON quotes;
+DROP POLICY IF EXISTS "Anyone can view available offers" ON quote_items;
+
 CREATE POLICY "Anyone can view available offers"
   ON covoiturage_offers FOR SELECT
   TO authenticated
   USING (status IN ('available', 'full'));
 
+DROP POLICY IF EXISTS "Users can create own offers" ON profiles;
+DROP POLICY IF EXISTS "Users can create own offers" ON missions;
+DROP POLICY IF EXISTS "Users can create own offers" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create own offers" ON invoices;
+DROP POLICY IF EXISTS "Users can create own offers" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create own offers" ON quotes;
+DROP POLICY IF EXISTS "Users can create own offers" ON quote_items;
+
 CREATE POLICY "Users can create own offers"
   ON covoiturage_offers FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own offers" ON profiles;
+DROP POLICY IF EXISTS "Users can update own offers" ON missions;
+DROP POLICY IF EXISTS "Users can update own offers" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own offers" ON invoices;
+DROP POLICY IF EXISTS "Users can update own offers" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own offers" ON quotes;
+DROP POLICY IF EXISTS "Users can update own offers" ON quote_items;
 
 CREATE POLICY "Users can update own offers"
   ON covoiturage_offers FOR UPDATE
@@ -559,10 +743,26 @@ CREATE INDEX IF NOT EXISTS idx_covoiturage_bookings_user_id ON covoiturage_booki
 
 ALTER TABLE covoiturage_bookings ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own bookings" ON profiles;
+DROP POLICY IF EXISTS "Users can view own bookings" ON missions;
+DROP POLICY IF EXISTS "Users can view own bookings" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own bookings" ON invoices;
+DROP POLICY IF EXISTS "Users can view own bookings" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own bookings" ON quotes;
+DROP POLICY IF EXISTS "Users can view own bookings" ON quote_items;
+
 CREATE POLICY "Users can view own bookings"
   ON covoiturage_bookings FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON profiles;
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON missions;
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON mission_tracking;
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON invoices;
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON invoice_items;
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON quotes;
+DROP POLICY IF EXISTS "Drivers can view bookings for their offers" ON quote_items;
 
 CREATE POLICY "Drivers can view bookings for their offers"
   ON covoiturage_bookings FOR SELECT
@@ -575,10 +775,26 @@ CREATE POLICY "Drivers can view bookings for their offers"
     )
   );
 
+DROP POLICY IF EXISTS "Users can create bookings" ON profiles;
+DROP POLICY IF EXISTS "Users can create bookings" ON missions;
+DROP POLICY IF EXISTS "Users can create bookings" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create bookings" ON invoices;
+DROP POLICY IF EXISTS "Users can create bookings" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create bookings" ON quotes;
+DROP POLICY IF EXISTS "Users can create bookings" ON quote_items;
+
 CREATE POLICY "Users can create bookings"
   ON covoiturage_bookings FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own bookings" ON profiles;
+DROP POLICY IF EXISTS "Users can update own bookings" ON missions;
+DROP POLICY IF EXISTS "Users can update own bookings" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own bookings" ON invoices;
+DROP POLICY IF EXISTS "Users can update own bookings" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own bookings" ON quotes;
+DROP POLICY IF EXISTS "Users can update own bookings" ON quote_items;
 
 CREATE POLICY "Users can update own bookings"
   ON covoiturage_bookings FOR UPDATE
@@ -606,15 +822,39 @@ CREATE INDEX IF NOT EXISTS idx_covoiturage_messages_receiver_id ON covoiturage_m
 
 ALTER TABLE covoiturage_messages ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON profiles;
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON missions;
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON invoices;
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON quotes;
+DROP POLICY IF EXISTS "Users can view messages they sent or received" ON quote_items;
+
 CREATE POLICY "Users can view messages they sent or received"
   ON covoiturage_messages FOR SELECT
   TO authenticated
   USING (auth.uid() = sender_id OR auth.uid() = receiver_id);
 
+DROP POLICY IF EXISTS "Users can send messages" ON profiles;
+DROP POLICY IF EXISTS "Users can send messages" ON missions;
+DROP POLICY IF EXISTS "Users can send messages" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can send messages" ON invoices;
+DROP POLICY IF EXISTS "Users can send messages" ON invoice_items;
+DROP POLICY IF EXISTS "Users can send messages" ON quotes;
+DROP POLICY IF EXISTS "Users can send messages" ON quote_items;
+
 CREATE POLICY "Users can send messages"
   ON covoiturage_messages FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = sender_id);
+
+DROP POLICY IF EXISTS "Users can update messages they received" ON profiles;
+DROP POLICY IF EXISTS "Users can update messages they received" ON missions;
+DROP POLICY IF EXISTS "Users can update messages they received" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update messages they received" ON invoices;
+DROP POLICY IF EXISTS "Users can update messages they received" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update messages they received" ON quotes;
+DROP POLICY IF EXISTS "Users can update messages they received" ON quote_items;
 
 CREATE POLICY "Users can update messages they received"
   ON covoiturage_messages FOR UPDATE
@@ -641,10 +881,26 @@ CREATE INDEX IF NOT EXISTS idx_covoiturage_ratings_rated_id ON covoiturage_ratin
 
 ALTER TABLE covoiturage_ratings ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Anyone can view ratings" ON profiles;
+DROP POLICY IF EXISTS "Anyone can view ratings" ON missions;
+DROP POLICY IF EXISTS "Anyone can view ratings" ON mission_tracking;
+DROP POLICY IF EXISTS "Anyone can view ratings" ON invoices;
+DROP POLICY IF EXISTS "Anyone can view ratings" ON invoice_items;
+DROP POLICY IF EXISTS "Anyone can view ratings" ON quotes;
+DROP POLICY IF EXISTS "Anyone can view ratings" ON quote_items;
+
 CREATE POLICY "Anyone can view ratings"
   ON covoiturage_ratings FOR SELECT
   TO authenticated
   USING (true);
+
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON profiles;
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON missions;
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON invoices;
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON quotes;
+DROP POLICY IF EXISTS "Users can create ratings for completed bookings" ON quote_items;
 
 CREATE POLICY "Users can create ratings for completed bookings"
   ON covoiturage_ratings FOR INSERT
@@ -709,6 +965,14 @@ CREATE INDEX IF NOT EXISTS idx_inspections_user_id ON inspections(user_id);
 
 ALTER TABLE inspections ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON missions;
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can view inspections for own missions" ON quote_items;
+
 CREATE POLICY "Users can view inspections for own missions"
   ON inspections FOR SELECT
   TO authenticated
@@ -721,6 +985,14 @@ CREATE POLICY "Users can view inspections for own missions"
     )
   );
 
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON profiles;
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON missions;
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON invoices;
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON quotes;
+DROP POLICY IF EXISTS "Users can create inspections for own missions" ON quote_items;
+
 CREATE POLICY "Users can create inspections for own missions"
   ON inspections FOR INSERT
   TO authenticated
@@ -732,6 +1004,14 @@ CREATE POLICY "Users can create inspections for own missions"
       AND missions.user_id = auth.uid()
     )
   );
+
+DROP POLICY IF EXISTS "Users can update own inspections" ON profiles;
+DROP POLICY IF EXISTS "Users can update own inspections" ON missions;
+DROP POLICY IF EXISTS "Users can update own inspections" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own inspections" ON invoices;
+DROP POLICY IF EXISTS "Users can update own inspections" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own inspections" ON quotes;
+DROP POLICY IF EXISTS "Users can update own inspections" ON quote_items;
 
 CREATE POLICY "Users can update own inspections"
   ON inspections FOR UPDATE
@@ -758,6 +1038,14 @@ CREATE INDEX IF NOT EXISTS idx_inspection_items_inspection_id ON inspection_item
 
 ALTER TABLE inspection_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON profiles;
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON missions;
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON invoices;
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON quotes;
+DROP POLICY IF EXISTS "Users can view items for accessible inspections" ON quote_items;
+
 CREATE POLICY "Users can view items for accessible inspections"
   ON inspection_items FOR SELECT
   TO authenticated
@@ -773,6 +1061,14 @@ CREATE POLICY "Users can view items for accessible inspections"
            ))
     )
   );
+
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON profiles;
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON missions;
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON invoices;
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON invoice_items;
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON quotes;
+DROP POLICY IF EXISTS "Users can manage items for own inspections" ON quote_items;
 
 CREATE POLICY "Users can manage items for own inspections"
   ON inspection_items FOR ALL
@@ -813,6 +1109,14 @@ CREATE TABLE IF NOT EXISTS shop_items (
 
 ALTER TABLE shop_items ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON profiles;
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON missions;
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON mission_tracking;
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON invoices;
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON invoice_items;
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON quotes;
+DROP POLICY IF EXISTS "Anyone can view active shop items" ON quote_items;
+
 CREATE POLICY "Anyone can view active shop items"
   ON shop_items FOR SELECT
   TO authenticated
@@ -832,6 +1136,14 @@ CREATE TABLE IF NOT EXISTS user_credits (
 );
 
 ALTER TABLE user_credits ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can view own credits" ON profiles;
+DROP POLICY IF EXISTS "Users can view own credits" ON missions;
+DROP POLICY IF EXISTS "Users can view own credits" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own credits" ON invoices;
+DROP POLICY IF EXISTS "Users can view own credits" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own credits" ON quotes;
+DROP POLICY IF EXISTS "Users can view own credits" ON quote_items;
 
 CREATE POLICY "Users can view own credits"
   ON user_credits FOR SELECT
@@ -857,6 +1169,14 @@ CREATE TABLE IF NOT EXISTS credit_transactions (
 CREATE INDEX IF NOT EXISTS idx_credit_transactions_user_id ON credit_transactions(user_id);
 
 ALTER TABLE credit_transactions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can view own transactions" ON profiles;
+DROP POLICY IF EXISTS "Users can view own transactions" ON missions;
+DROP POLICY IF EXISTS "Users can view own transactions" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own transactions" ON invoices;
+DROP POLICY IF EXISTS "Users can view own transactions" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own transactions" ON quotes;
+DROP POLICY IF EXISTS "Users can view own transactions" ON quote_items;
 
 CREATE POLICY "Users can view own transactions"
   ON credit_transactions FOR SELECT
@@ -885,6 +1205,14 @@ CREATE TABLE IF NOT EXISTS contacts (
 CREATE INDEX IF NOT EXISTS idx_contacts_user_id ON contacts(user_id);
 
 ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users can manage own contacts" ON profiles;
+DROP POLICY IF EXISTS "Users can manage own contacts" ON missions;
+DROP POLICY IF EXISTS "Users can manage own contacts" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can manage own contacts" ON invoices;
+DROP POLICY IF EXISTS "Users can manage own contacts" ON invoice_items;
+DROP POLICY IF EXISTS "Users can manage own contacts" ON quotes;
+DROP POLICY IF EXISTS "Users can manage own contacts" ON quote_items;
 
 CREATE POLICY "Users can manage own contacts"
   ON contacts FOR ALL
@@ -916,15 +1244,39 @@ CREATE INDEX IF NOT EXISTS idx_documents_inspection_id ON documents(inspection_i
 
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own documents" ON profiles;
+DROP POLICY IF EXISTS "Users can view own documents" ON missions;
+DROP POLICY IF EXISTS "Users can view own documents" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own documents" ON invoices;
+DROP POLICY IF EXISTS "Users can view own documents" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own documents" ON quotes;
+DROP POLICY IF EXISTS "Users can view own documents" ON quote_items;
+
 CREATE POLICY "Users can view own documents"
   ON documents FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
 
+DROP POLICY IF EXISTS "Users can create own documents" ON profiles;
+DROP POLICY IF EXISTS "Users can create own documents" ON missions;
+DROP POLICY IF EXISTS "Users can create own documents" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can create own documents" ON invoices;
+DROP POLICY IF EXISTS "Users can create own documents" ON invoice_items;
+DROP POLICY IF EXISTS "Users can create own documents" ON quotes;
+DROP POLICY IF EXISTS "Users can create own documents" ON quote_items;
+
 CREATE POLICY "Users can create own documents"
   ON documents FOR INSERT
   TO authenticated
   WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete own documents" ON profiles;
+DROP POLICY IF EXISTS "Users can delete own documents" ON missions;
+DROP POLICY IF EXISTS "Users can delete own documents" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can delete own documents" ON invoices;
+DROP POLICY IF EXISTS "Users can delete own documents" ON invoice_items;
+DROP POLICY IF EXISTS "Users can delete own documents" ON quotes;
+DROP POLICY IF EXISTS "Users can delete own documents" ON quote_items;
 
 CREATE POLICY "Users can delete own documents"
   ON documents FOR DELETE
@@ -953,10 +1305,26 @@ CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications(is_read);
 
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own notifications" ON profiles;
+DROP POLICY IF EXISTS "Users can view own notifications" ON missions;
+DROP POLICY IF EXISTS "Users can view own notifications" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can view own notifications" ON invoices;
+DROP POLICY IF EXISTS "Users can view own notifications" ON invoice_items;
+DROP POLICY IF EXISTS "Users can view own notifications" ON quotes;
+DROP POLICY IF EXISTS "Users can view own notifications" ON quote_items;
+
 CREATE POLICY "Users can view own notifications"
   ON notifications FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can update own notifications" ON profiles;
+DROP POLICY IF EXISTS "Users can update own notifications" ON missions;
+DROP POLICY IF EXISTS "Users can update own notifications" ON mission_tracking;
+DROP POLICY IF EXISTS "Users can update own notifications" ON invoices;
+DROP POLICY IF EXISTS "Users can update own notifications" ON invoice_items;
+DROP POLICY IF EXISTS "Users can update own notifications" ON quotes;
+DROP POLICY IF EXISTS "Users can update own notifications" ON quote_items;
 
 CREATE POLICY "Users can update own notifications"
   ON notifications FOR UPDATE

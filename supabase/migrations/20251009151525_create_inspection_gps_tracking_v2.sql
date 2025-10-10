@@ -23,7 +23,7 @@
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS vehicle_inspections (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   mission_id uuid REFERENCES missions(id) ON DELETE CASCADE NOT NULL,
   inspector_id uuid REFERENCES profiles(id) ON DELETE SET NULL,
   inspection_type text NOT NULL,
@@ -65,7 +65,7 @@ CREATE POLICY insp_owner_policy ON vehicle_inspections
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS inspection_photos (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   inspection_id uuid REFERENCES vehicle_inspections(id) ON DELETE CASCADE NOT NULL,
   photo_url text NOT NULL,
   photo_type text NOT NULL,
@@ -97,7 +97,7 @@ CREATE POLICY photos_policy ON inspection_photos
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS gps_tracking_sessions (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   mission_id uuid REFERENCES missions(id) ON DELETE CASCADE NOT NULL,
   driver_id uuid REFERENCES profiles(id) ON DELETE SET NULL NOT NULL,
   departure_inspection_id uuid REFERENCES vehicle_inspections(id) ON DELETE SET NULL,
@@ -144,7 +144,7 @@ CREATE POLICY track_client_view ON gps_tracking_sessions
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS gps_location_points (
-  id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   session_id uuid REFERENCES gps_tracking_sessions(id) ON DELETE CASCADE NOT NULL,
   latitude decimal(10, 8) NOT NULL,
   longitude decimal(11, 8) NOT NULL,

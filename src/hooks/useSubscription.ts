@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 interface SubscriptionStatus {
   hasActiveSubscription: boolean;
+  plan?: string;
   creditsBalance: number;
   expiresAt: string | null;
   daysRemaining: number | null;
@@ -37,31 +38,34 @@ export function useSubscription(): SubscriptionStatus {
 
   const loadSubscriptionStatus = async () => {
     try {
-      const { data, error } = await supabase
-        .from('user_credits')
-        .select('balance, subscription_expires_at')
-        .eq('user_id', user!.id)
-        .maybeSingle();
+      // Charger crédits ET abonnement en parallèle
+      const [creditsResult, subscriptionResult] = await Promise.all([
+        supabase
+          .from('user_credits')
+          .select('balance')
+          .eq('user_id', user!.id)
+          .maybeSingle(),
+        supabase
+          .from('subscriptions')
+          .select('status, plan, current_period_end')
+          .eq('user_id', user!.id)
+          .maybeSingle()
+      ]);
 
-      if (error) {
-        console.error('Supabase request failed', error);
-        throw error;
+      if (creditsResult.error && creditsResult.error.code !== 'PGRST116') {
+        console.error('Error fetching credits:', creditsResult.error);
       }
 
-      if (!data) {
-        setStatus({
-          hasActiveSubscription: false,
-          creditsBalance: 0,
-          expiresAt: null,
-          daysRemaining: null,
-          loading: false,
-        });
-        return;
+      if (subscriptionResult.error && subscriptionResult.error.code !== 'PGRST116') {
+        console.error('Error fetching subscription:', subscriptionResult.error);
       }
+
+      const creditsBalance = creditsResult.data?.balance || 0;
+      const subscription = subscriptionResult.data;
 
       const now = new Date();
-      const expiresAt = data.subscription_expires_at ? new Date(data.subscription_expires_at) : null;
-      const hasActiveSubscription = expiresAt ? expiresAt > now : false;
+      const expiresAt = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
+      const hasActiveSubscription = subscription?.status === 'active' && expiresAt ? expiresAt > now : false;
 
       let daysRemaining = null;
       if (expiresAt && hasActiveSubscription) {
@@ -71,8 +75,9 @@ export function useSubscription(): SubscriptionStatus {
 
       setStatus({
         hasActiveSubscription,
-        creditsBalance: data.balance || 0,
-        expiresAt: data.subscription_expires_at,
+        plan: subscription?.plan,
+        creditsBalance,
+        expiresAt: subscription?.current_period_end || null,
         daysRemaining,
         loading: false,
       });

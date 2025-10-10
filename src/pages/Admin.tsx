@@ -69,6 +69,7 @@ export default function Admin() {
   const [grantAmount, setGrantAmount] = useState('');
   const [grantPlan, setGrantPlan] = useState('pro');
   const [grantDuration, setGrantDuration] = useState('30');
+  const [shopPlans, setShopPlans] = useState<Array<{name: string, credits_amount: number, price: number}>>([]);
 
   useEffect(() => {
     loadAdminData();
@@ -153,6 +154,7 @@ export default function Admin() {
         loadRecentTransactions(),
         loadTrackingMissions(),
         loadSupportCount(),
+        loadShopPlans(),
       ]);
     } catch (error) {
       console.error('Error loading admin data:', error);
@@ -172,6 +174,22 @@ export default function Admin() {
       setSupportCount(count || 0);
     } catch (error) {
       console.error('Error loading support count:', error);
+    }
+  };
+
+  const loadShopPlans = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('shop_items')
+        .select('name, credits_amount, price')
+        .eq('item_type', 'subscription')
+        .eq('is_active', true)
+        .order('display_order');
+
+      if (error) throw error;
+      if (data) setShopPlans(data);
+    } catch (error) {
+      console.error('Error loading shop plans:', error);
     }
   };
 
@@ -1133,12 +1151,12 @@ export default function Admin() {
                     onChange={(e) => setGrantPlan(e.target.value)}
                     className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                   >
-                    <option value="free">Free (0€)</option>
-                    <option value="starter">Starter - 10 crédits (9.99€)</option>
-                    <option value="basic">Basic - 25 crédits (19.99€)</option>
-                    <option value="pro">Pro - 100 crédits (49.99€) ⭐</option>
-                    <option value="business">Business - 500 crédits (79.99€)</option>
-                    <option value="enterprise">Enterprise - 1500 crédits (119.99€)</option>
+                    {shopPlans.map(plan => (
+                      <option key={plan.name} value={plan.name}>
+                        {plan.name.charAt(0).toUpperCase() + plan.name.slice(1)} - {plan.credits_amount} crédits ({plan.price}€)
+                        {plan.name === 'pro' ? ' ⭐' : ''}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

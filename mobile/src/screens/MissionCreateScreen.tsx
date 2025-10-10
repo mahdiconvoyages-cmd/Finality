@@ -172,9 +172,22 @@ export default function MissionCreateScreen() {
           },
         ]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating mission:', error);
-      Alert.alert('Erreur', 'Impossible de créer la mission');
+      const errorMessage = error?.message || 'Impossible de créer la mission';
+
+      if (errorMessage.includes('Crédits insuffisants')) {
+        Alert.alert(
+          'Crédits insuffisants',
+          'Vous avez besoin de 1 crédit pour créer une mission. Rechargez votre compte dans la boutique.',
+          [
+            { text: 'Annuler', style: 'cancel' },
+            { text: 'Recharger', onPress: () => navigation.navigate('Profile' as never) }
+          ]
+        );
+      } else {
+        Alert.alert('Erreur', errorMessage);
+      }
     } finally {
       setLoading(false);
     }

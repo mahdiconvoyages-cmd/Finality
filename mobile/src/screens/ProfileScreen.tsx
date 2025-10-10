@@ -216,6 +216,14 @@ export default function ProfileScreen({ navigation }: any) {
               '#10b981'
             )}
             {renderMenuItem(
+              'shopping-bag',
+              'Boutique',
+              'Acheter des crédits',
+              () => navigation.navigate('Shop'),
+              undefined,
+              '#8b5cf6'
+            )}
+            {renderMenuItem(
               'credit-card',
               'Moyens de paiement',
               'Gérer vos cartes bancaires',

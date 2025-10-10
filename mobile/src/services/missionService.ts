@@ -111,6 +111,27 @@ export async function getMissionById(
 export async function createMission(
   missionData: Partial<Mission>
 ): Promise<Mission | null> {
+  if (!missionData.user_id) {
+    throw new Error('User ID is required');
+  }
+
+  const { data: credits, error: creditsError } = await supabase
+    .from('user_credits')
+    .select('balance')
+    .eq('user_id', missionData.user_id)
+    .maybeSingle();
+
+  if (creditsError) {
+    console.error('Error checking credits:', creditsError);
+    throw new Error('Impossible de vérifier vos crédits');
+  }
+
+  const currentBalance = credits?.balance || 0;
+
+  if (currentBalance < 1) {
+    throw new Error('Crédits insuffisants. Vous avez besoin de 1 crédit pour créer une mission.');
+  }
+
   const { data, error } = await supabase
     .from('missions')
     .insert([missionData])
@@ -120,6 +141,16 @@ export async function createMission(
   if (error) {
     console.error('Error creating mission:', error);
     throw error;
+  }
+
+  const { error: deductError } = await supabase.rpc('deduct_credits', {
+    p_user_id: missionData.user_id,
+    p_amount: 1,
+    p_description: `Création de mission ${data.reference}`,
+  });
+
+  if (deductError) {
+    console.error('Error deducting credits:', deductError);
   }
 
   return data;
